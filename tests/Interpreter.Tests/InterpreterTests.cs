@@ -18,24 +18,16 @@ public class InterpreterTests
 
     [Theory]
     [MemberData(nameof(IllFormedPrograms))]
-    public void RunIllFormedProgram(string code, string exceptionMessage)
-    {
-        FakeEnvironment environment = new();
-        Interpreter interpreter = new(environment);
-        SyntaxException exception =
-            Assert.Throws<SyntaxException>(() => interpreter.Execute(code));
-        Assert.Equal(exceptionMessage, exception.Message);
-    }
-
-    [Theory]
+    [MemberData(nameof(ProgramsWithLexicalExceptions))]
     [MemberData(nameof(ProgramsWithRuntimeExceptions))]
-    public void RunProgramWithRuntimeError(string code, string exceptionMessage)
+    public void RunIllFormedProgram<T>(string code, T expectedException)
+        where T : Exception
     {
         FakeEnvironment environment = new();
         Interpreter interpreter = new(environment);
-        ProgramExecutionException exception = Assert.Throws<ProgramExecutionException>(() =>
-            interpreter.Execute(code));
-        Assert.Equal(exceptionMessage, exception.Message);
+
+        T exception = Assert.Throws<T>(() => interpreter.Execute(code));
+        Assert.Equal(expectedException.Message, exception.Message);
     }
 
     public static TheoryData<string, string> WellFormedPrograms() => new()
@@ -48,29 +40,42 @@ public class InterpreterTests
         { "void main() { Write(1 + 4 * 2 ^ 3); }", "33" },
         { "void main() { Write( (8 / 2 / 2) ^ 2 ^ 2); }", "16" },
         { "void main() { Write( (11 - -(4 % 3)) / 3 ); }", "4" },
+        { "void main() { Write(2 ^ -2); }", "0" },
+        { "void main() { Write(0 ^ 0); }", "1" },
     };
 
-    public static TheoryData<string, string> IllFormedPrograms() => new()
+    public static TheoryData<string, SyntaxException> IllFormedPrograms() => new()
     {
-        { "Write(5);", "Ожидалась лексема Void, встречена Identifier" },
-        { "int main() ", "Ожидалась лексема Void, встречена Int" },
-        { "void main() { Write(5) }", "Ожидалась лексема Semicolon, встречена CloseBrace" },
-        { "void main() { Write(5);", "Ожидалась лексема CloseBrace" },
+        { "Write(5);", new("Ожидалась лексема Void, встречена Identifier") },
+        { "int main() ", new("Ожидалась лексема Void, встречена Int") },
+        { "void main() { Write(5) }", new("Ожидалась лексема Semicolon, встречена CloseBrace") },
+        { "void main() { Write(5);", new("Ожидалась лексема CloseBrace") },
         {
-            "void main() { 5 + 5; }", "Ожидалась лексема Identifier со значением Write, " +
-                                      "встречена IntLiteral со значением 5"
+            "void main() { 5 + 5; }", new(
+                "Ожидалась лексема Identifier со значением Write, " +
+                "встречена IntLiteral со значением 5")
         },
-        { "void main() { Write (1 ++ 1) }", "Ожидался IntLiteral или OpenParenthesis, встречен Plus" },
-        { "void main() { } Write(5);", "Лексемы после блока main недопустимы" },
-        { "void main() { } @", "Лексемы после блока main недопустимы" },
+        {
+            "void main() { Write (1 ++ 1) }", new(
+                "Ожидался IntLiteral или OpenParenthesis, встречен Plus")
+        },
+        { "void main() { } Write(5);", new("Лексемы после блока main недопустимы") },
     };
 
-    public static TheoryData<string, string> ProgramsWithRuntimeExceptions() => new()
+    public static TheoryData<string, LexicalException> ProgramsWithLexicalExceptions() => new()
     {
-        { "void main() { Write(2147483647 + 1); }", "Переполнение целого числа" },
-        { "void main() { Write(-2147483647 - 2); }", "Переполнение целого числа" },
-        { "void main() { Write(1000000 * 3000); }", "Переполнение целого числа" },
-        { "void main() { Write(10 ^ 10); }", "Переполнение целого числа" },
-        { "void main() { Write(5 / 0); }", "Деление на 0" },
+        { "void main() { @ Write(1); }", new("Встретился неожиданный символ '@'") },
+        { "void main() { } @", new("Встретился неожиданный символ '@'") },
+    };
+
+    public static TheoryData<string, ProgramExecutionException> ProgramsWithRuntimeExceptions() => new()
+    {
+        { "void main() { Write(2147483647 + 1); }", new("Переполнение целого числа") },
+        { "void main() { Write(-2147483647 - 2); }", new("Переполнение целого числа") },
+        { "void main() { Write(-(-2147483647 - 1)); }", new("Переполнение целого числа") },
+        { "void main() { Write(1000000 * 3000); }", new("Переполнение целого числа") },
+        { "void main() { Write(10 ^ 10); }", new("Переполнение целого числа") },
+        { "void main() { Write(5 / 0); }", new("Деление на 0") },
+        { "void main() { Write(0 ^ -2); }", new("Переполнение целого числа") },
     };
 }

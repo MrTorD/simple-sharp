@@ -58,7 +58,7 @@ public class VirtualMachine
                 ExecuteBinaryOp((left, right) => left / right);
                 break;
             case OperationType.Negate:
-                _values.Push(-_values.Pop());
+                _values.Push(checked(-_values.Pop()));
                 break;
             case OperationType.Exponent:
                 ExecuteBinaryOp((left, right) => checked((int)Math.Pow(left, right)));
