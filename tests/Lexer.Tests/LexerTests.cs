@@ -36,14 +36,12 @@ public class LexerTests
             {
                 "true false ", [
                     new Token(TokenType.True) { Line = 1, Column = 5 },
-
                     new Token(TokenType.False) { Line = 1, Column = 11 },
                 ]
             },
             {
                 "if else while break continue return ", [
                     new Token(TokenType.If) { Line = 1, Column = 3 },
-
                     new Token(TokenType.Else) { Line = 1, Column = 8 },
                     new Token(TokenType.While) { Line = 1, Column = 14 },
                     new Token(TokenType.Break) { Line = 1, Column = 20 },
@@ -53,26 +51,20 @@ public class LexerTests
             },
             {
                 "hello h42 ab_44 ", [
-                    new Token(
-                        TokenType.Identifier,
-                        "hello") { Line = 1, Column = 6 },
+                    new Token(TokenType.Identifier, "hello") { Line = 1, Column = 6 },
                     new Token(TokenType.Identifier, "h42") { Line = 1, Column = 10 },
                     new Token(TokenType.Identifier, "ab_44") { Line = 1, Column = 16 },
                 ]
             },
             {
                 "IF stRing ", [
-                    new Token(
-                        TokenType.Identifier,
-                        "IF") { Line = 1, Column = 3 },
+                    new Token(TokenType.Identifier, "IF") { Line = 1, Column = 3 },
                     new Token(TokenType.Identifier, "stRing") { Line = 1, Column = 10 },
                 ]
             },
             {
                 "_private_Field ", [
-                    new Token(
-                        TokenType.Identifier,
-                        "_private_Field") { Line = 1, Column = 15 },
+                    new Token(TokenType.Identifier, "_private_Field") { Line = 1, Column = 15 },
                 ]
             },
             {

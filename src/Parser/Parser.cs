@@ -20,8 +20,14 @@ public class Parser
     /// </summary>
     /// <returns>Список инструкций для виртуальной машины</returns>
     /// <exception cref="SyntaxException">Ошибка синтаксического анализа</exception>
+    /// <exception cref="LexicalException">Ошибка лексического анализа</exception>
     public List<Instruction> Compile()
     {
+        if (_tokens.Last().Type == TokenType.Error)
+        {
+            throw new LexicalException(_tokens.Last().Value);
+        }
+
         ParseProgram();
         return _builder.Build();
     }
