@@ -27,11 +27,11 @@ public class VirtualMachine
         }
         catch (DivideByZeroException)
         {
-            throw new ProgramExecutionException("Деление на 0");
+            throw new RuntimeException("Деление на 0");
         }
         catch (OverflowException)
         {
-            throw new ProgramExecutionException("Переполнение целого числа");
+            throw new RuntimeException("Переполнение целого числа");
         }
     }
 
@@ -42,7 +42,7 @@ public class VirtualMachine
             case OperationType.Push:
                 _values.Push(
                     instruction.Operand ??
-                    throw new ProgramExecutionException(
+                    throw new RuntimeException(
                         $"Инструкция {_instructionPointer} не содержит необходимого операнда"));
                 break;
             case OperationType.Add:
