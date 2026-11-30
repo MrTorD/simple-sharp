@@ -17,7 +17,7 @@ public class InterpreterTests
     }
 
     [Theory]
-    [MemberData(nameof(IllFormedPrograms))]
+    [MemberData(nameof(ProgramsWithSyntaxExceptions))]
     [MemberData(nameof(ProgramsWithLexicalExceptions))]
     [MemberData(nameof(ProgramsWithRuntimeExceptions))]
     public void RunIllFormedProgram<T>(string code, T expectedException)
@@ -44,7 +44,7 @@ public class InterpreterTests
         { "void main() { Write(0 ^ 0); }", "1" },
     };
 
-    public static TheoryData<string, SyntaxException> IllFormedPrograms() => new()
+    public static TheoryData<string, SyntaxException> ProgramsWithSyntaxExceptions() => new()
     {
         { "Write(5);", new("Ожидалась лексема Void, встречена Identifier") },
         { "int main() ", new("Ожидалась лексема Void, встречена Int") },
@@ -68,7 +68,7 @@ public class InterpreterTests
         { "void main() { } @", new("Встретился неожиданный символ '@'") },
     };
 
-    public static TheoryData<string, ProgramExecutionException> ProgramsWithRuntimeExceptions() => new()
+    public static TheoryData<string, RuntimeException> ProgramsWithRuntimeExceptions() => new()
     {
         { "void main() { Write(2147483647 + 1); }", new("Переполнение целого числа") },
         { "void main() { Write(-2147483647 - 2); }", new("Переполнение целого числа") },
