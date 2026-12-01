@@ -47,7 +47,7 @@ public class InterpreterTests
     public static TheoryData<string, SyntaxException> ProgramsWithSyntaxExceptions() => new()
     {
         { "Write(5);", new("Ожидалась лексема Void, встречена Identifier") },
-        { "int main() ", new("Ожидалась лексема Void, встречена Int") },
+        { "int main() { Write(5); }", new("Ожидалась лексема Void, встречена Int") },
         { "void main() { Write(5) }", new("Ожидалась лексема Semicolon, встречена CloseBrace") },
         { "void main() { Write(5);", new("Ожидалась лексема CloseBrace") },
         {
@@ -56,7 +56,7 @@ public class InterpreterTests
                 "встречена IntLiteral со значением 5")
         },
         {
-            "void main() { Write (1 ++ 1) }", new(
+            "void main() { Write(1 ++ 1); }", new(
                 "Ожидался IntLiteral или OpenParenthesis, встречен Plus")
         },
         { "void main() { } Write(5);", new("Лексемы после блока main недопустимы") },
