@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace VirtualMachine;
 
 public class VirtualMachine
@@ -60,7 +62,11 @@ public class VirtualMachine
                 ExecuteBinaryOp((left, right) => checked(left * right));
                 break;
             case OperationType.Div:
-                ExecuteBinaryOp((left, right) => checked(left / right));
+                ExecuteBinaryOp([SuppressMessage(
+                        "ReSharper",
+                        "RedundantOverflowCheckingContext",
+                        Justification = "Поведение в unchecked контексте является implementation-defined")]
+                    (left, right) => checked(left / right));
                 break;
             case OperationType.Negate:
                 _values.Push(checked(-_values.Pop()));
@@ -69,7 +75,11 @@ public class VirtualMachine
                 ExecuteBinaryOp((left, right) => checked((int)Math.Pow(left, right)));
                 break;
             case OperationType.DivWithRemainder:
-                ExecuteBinaryOp((left, right) => checked(left % right));
+                ExecuteBinaryOp([SuppressMessage(
+                        "ReSharper",
+                        "RedundantOverflowCheckingContext",
+                        Justification = "Поведение в unchecked контексте является implementation-defined")]
+                    (left, right) => checked(left % right));
                 break;
             case OperationType.Write:
                 _environment.Write(_values.Pop());
