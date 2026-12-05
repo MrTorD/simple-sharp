@@ -23,9 +23,14 @@ public class Parser
     /// <exception cref="LexicalException">Ошибка лексического анализа</exception>
     public List<Instruction> Compile()
     {
-        if (_tokens.Last().Type == TokenType.Error)
+        Token? errorToken = _tokens
+            .Select(t => new Token?(t))
+            .FirstOrDefault(t => t.HasValue && t.Value.Type == TokenType.Error);
+
+        if (errorToken is not null)
         {
-            throw new LexicalException(_tokens.Last().Value);
+            throw new LexicalException(
+                $"Строка {errorToken.Value.Line}, столбец {errorToken.Value.Column}: {errorToken.Value.Value}");
         }
 
         ParseProgram();
@@ -68,10 +73,7 @@ public class Parser
     /// </summary>
     private void ParseStatement()
     {
-        if (!_tokens.TryPeek(out Token token))
-        {
-            throw new SyntaxException("Ожидалась лексема, а встречен конец файла");
-        }
+        Token token = PeekNextToken();
 
         switch (token.Type)
         {
@@ -207,12 +209,7 @@ public class Parser
     /// </summary>
     private void ParseUnaryExpression()
     {
-        if (!_tokens.TryPeek(out Token token))
-        {
-            throw new SyntaxException("Ожидалась лексема, встречен конец файла");
-        }
-
-        switch (token.Type)
+        switch (PeekNextToken().Type)
         {
             case TokenType.Minus:
                 _tokens.Dequeue();
@@ -230,15 +227,13 @@ public class Parser
     /// </summary>
     private void ParsePrimaryExpression()
     {
-        if (!_tokens.TryPeek(out Token token))
-        {
-            throw new SyntaxException("Ожидалась лексема, встречен конец файла");
-        }
+        Token token = PeekNextToken();
 
         switch (token.Type)
         {
             case TokenType.IntLiteral:
-                _builder.Push(GetIntFromToken(_tokens.Dequeue()));
+                _builder.Push(int.Parse(token.Value!));
+                _tokens.Dequeue();
                 break;
             case TokenType.OpenParenthesis:
                 _tokens.Dequeue();
@@ -247,6 +242,7 @@ public class Parser
                 break;
             default:
                 throw new SyntaxException(
+                    $"Строка {token.Line}, столбец {token.Column}: " +
                     $"Ожидался {TokenType.IntLiteral} или {TokenType.OpenParenthesis}, встречен {token.Type}");
         }
     }
@@ -256,12 +252,13 @@ public class Parser
         if (!_tokens.TryDequeue(out Token token))
         {
             throw new SyntaxException(
-                $"Ожидалась лексема {type}");
+                $"Ожидалась лексема {type}, встречен конец файла");
         }
 
         if (token.Type != type)
         {
-            throw new SyntaxException($"Ожидалась лексема {type}, встречена {token.Type}");
+            throw new SyntaxException(
+                $"Строка {token.Line}, столбец {token.Column}: Ожидалась лексема {type}, встречена {token.Type}");
         }
     }
 
@@ -270,23 +267,21 @@ public class Parser
         if (!_tokens.TryDequeue(out Token token))
         {
             throw new SyntaxException(
-                $"Ожидалась лексема {type} со значением {value}");
+                $"Строка {token.Line}, столбец {token.Column}: Ожидалась лексема {type} со значением {value}");
         }
 
         if (token.Type != type || token.Value != value)
         {
             throw new SyntaxException(
+                $"Строка {token.Line}, столбец {token.Column}: " +
                 $"Ожидалась лексема {type} со значением {value}, встречена {token.Type} со значением {token.Value}");
         }
     }
 
-    private int GetIntFromToken(Token token)
+    private Token PeekNextToken()
     {
-        if (!int.TryParse(token.Value, out int result))
-        {
-            throw new SyntaxException($"Целочисленный литерал со значением {token.Value} слишком большой");
-        }
-
-        return result;
+        return _tokens.TryPeek(out Token token)
+            ? token
+            : throw new SyntaxException("Ожидалась лексема, встречен конец файла");
     }
 }

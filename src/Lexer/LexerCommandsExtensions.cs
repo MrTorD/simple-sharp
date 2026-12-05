@@ -56,9 +56,11 @@ public static class LexerCommandsExtensions
         this LexerCommandBuilder<TTokenType> builder,
         Func<string, bool> validation,
         TTokenType successToken,
-        TTokenType failureToken)
+        TTokenType failureToken,
+        string failureTokenValue)
         where TTokenType : struct, Enum
     {
-        return builder.AddCommand(new PopValidatedTokenCommand<TTokenType>(validation, successToken, failureToken));
+        return builder.AddCommand(
+            new PopValidatedTokenCommand<TTokenType>(validation, successToken, failureToken, failureTokenValue));
     }
 }

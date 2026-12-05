@@ -277,7 +277,11 @@ internal static class SimpleSharpRules
     private static List<TransitionRule<LexerState, TokenType>> GetIntLiteralRules()
     {
         return GetMainStateRules(b => b
-                .PopValidatedToken(value => int.TryParse(value, out int _), TokenType.IntLiteral, TokenType.Error))
+                .PopValidatedToken(
+                    value => int.TryParse(value, out int _),
+                    TokenType.IntLiteral,
+                    TokenType.Error,
+                    "Целочисленный литерал слишком большой"))
             .Prepend(
                 new()
                 {
