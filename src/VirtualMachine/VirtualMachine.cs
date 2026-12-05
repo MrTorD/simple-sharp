@@ -21,17 +21,22 @@ public class VirtualMachine
         {
             while (_instructionPointer < _instructions.Count)
             {
-                Instruction instruction = _instructions[_instructionPointer++];
+                Instruction instruction = _instructions[_instructionPointer];
                 ExecuteInstruction(instruction);
+                _instructionPointer++;
             }
         }
-        catch (DivideByZeroException)
+        catch (DivideByZeroException e)
         {
-            throw new RuntimeException("Деление на 0");
+            throw new RuntimeException("Деление на 0", e);
         }
-        catch (OverflowException)
+        catch (OverflowException e)
         {
-            throw new RuntimeException("Переполнение целого числа");
+            throw new RuntimeException("Переполнение целого числа", e);
+        }
+        catch (InvalidOperationException e)
+        {
+            throw new RuntimeException("Попытка снять значение с пустого стека", e);
         }
     }
 
@@ -43,7 +48,7 @@ public class VirtualMachine
                 _values.Push(
                     instruction.Operand ??
                     throw new RuntimeException(
-                        $"Инструкция {_instructionPointer} не содержит необходимого операнда"));
+                        $"Инструкция {instruction.OperationType} по указателю {_instructionPointer} не содержит необходимого операнда"));
                 break;
             case OperationType.Add:
                 ExecuteBinaryOp((left, right) => checked(left + right));
@@ -55,7 +60,7 @@ public class VirtualMachine
                 ExecuteBinaryOp((left, right) => checked(left * right));
                 break;
             case OperationType.Div:
-                ExecuteBinaryOp((left, right) => left / right);
+                ExecuteBinaryOp((left, right) => checked(left / right));
                 break;
             case OperationType.Negate:
                 _values.Push(checked(-_values.Pop()));
@@ -64,7 +69,7 @@ public class VirtualMachine
                 ExecuteBinaryOp((left, right) => checked((int)Math.Pow(left, right)));
                 break;
             case OperationType.DivWithRemainder:
-                ExecuteBinaryOp((left, right) => left % right);
+                ExecuteBinaryOp((left, right) => checked(left % right));
                 break;
             case OperationType.Write:
                 _environment.Write(_values.Pop());

@@ -46,26 +46,27 @@ public class InterpreterTests
 
     public static TheoryData<string, SyntaxException> ProgramsWithSyntaxExceptions() => new()
     {
-        { "Write(5);", new("Ожидалась лексема Void, встречена Identifier") },
-        { "int main() { Write(5); }", new("Ожидалась лексема Void, встречена Int") },
-        { "void main() { Write(5) }", new("Ожидалась лексема Semicolon, встречена CloseBrace") },
-        { "void main() { Write(5);", new("Ожидалась лексема CloseBrace") },
+        { "", new("Ожидалась лексема Void, встречен конец файла") },
+        { "Write(5);", new("Строка 1, столбец 6: Ожидалась лексема Void, встречена Identifier") },
+        { "int main() { Write(5); }", new("Строка 1, столбец 4: Ожидалась лексема Void, встречена Int") },
+        { "void main() { Write(5) }", new("Строка 1, столбец 25: Ожидалась лексема Semicolon, встречена CloseBrace") },
+        { "void main() { Write(5);", new("Ожидалась лексема CloseBrace, встречен конец файла") },
         {
             "void main() { 5 + 5; }", new(
-                "Ожидалась лексема Identifier со значением Write, " +
+                "Строка 1, столбец 16: Ожидалась лексема Identifier со значением Write, " +
                 "встречена IntLiteral со значением 5")
         },
         {
             "void main() { Write(1 ++ 1); }", new(
-                "Ожидался IntLiteral или OpenParenthesis, встречен Plus")
+                "Строка 1, столбец 25: Ожидался IntLiteral или OpenParenthesis, встречен Plus")
         },
         { "void main() { } Write(5);", new("Лексемы после блока main недопустимы") },
     };
 
     public static TheoryData<string, LexicalException> ProgramsWithLexicalExceptions() => new()
     {
-        { "void main() { @ Write(1); }", new("Встретился неожиданный символ '@'") },
-        { "void main() { } @", new("Встретился неожиданный символ '@'") },
+        { "void main() { @ Write(1); }", new("Строка 1, столбец 15: Встретился неожиданный символ '@'") },
+        { "void main() { } @", new("Строка 1, столбец 17: Встретился неожиданный символ '@'") },
     };
 
     public static TheoryData<string, RuntimeException> ProgramsWithRuntimeExceptions() => new()

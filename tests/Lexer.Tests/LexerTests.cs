@@ -34,6 +34,12 @@ public class LexerTests
                 ]
             },
             {
+                "123Aboba", [
+                    new Token(TokenType.IntLiteral, "123") { Line = 1, Column = 4 },
+                    new Token(TokenType.Identifier, "Aboba") { Line = 1, Column = 9 },
+                ]
+            },
+            {
                 "true false ", [
                     new Token(TokenType.True) { Line = 1, Column = 5 },
                     new Token(TokenType.False) { Line = 1, Column = 11 },
@@ -99,7 +105,7 @@ public class LexerTests
             {
                 "2147483647 2147483648", [
                     new Token(TokenType.IntLiteral, "2147483647") { Line = 1, Column = 11 },
-                    new Token(TokenType.Error, "2147483648") { Line = 1, Column = 22 },
+                    new Token(TokenType.Error, "Целочисленный литерал слишком большой") { Line = 1, Column = 22 },
                 ]
             },
         };

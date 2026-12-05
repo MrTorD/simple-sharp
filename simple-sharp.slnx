@@ -13,5 +13,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/Interpreter.Tests/Interpreter.Tests.csproj" />
     <Project Path="tests/Lexer.Tests/Lexer.Tests.csproj" />
+    <Project Path="tests/VirtualMachine.Tests/VirtualMachine.Tests.csproj" />
   </Folder>
 </Solution>

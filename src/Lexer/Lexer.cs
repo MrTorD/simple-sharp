@@ -96,5 +96,14 @@ public class Lexer<TState, TToken, TTokenType> : AbstractLexer<TState, TToken, T
                 this);
             Tokens.Add(token);
         }
+
+        public void AddToken(TTokenType tokenType, string value)
+        {
+            TToken token = TokenGenerationFunc.Invoke(
+                tokenType,
+                value,
+                this);
+            Tokens.Add(token);
+        }
     }
 }
