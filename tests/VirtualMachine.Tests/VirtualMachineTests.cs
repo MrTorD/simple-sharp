@@ -5,8 +5,8 @@ namespace VirtualMachine.Tests;
 public class VirtualMachineTests
 {
     [Theory]
-    [MemberData(nameof(ValidPrograms))]
-    public void ProgramsWithoutExceptions(string expectedOutput, List<Instruction> instructions)
+    [MemberData(nameof(WellFormedPrograms))]
+    public void RunWellFormedProgram(string expectedOutput, List<Instruction> instructions)
     {
         FakeEnvironment environment = new();
         VirtualMachine vm = new(instructions, environment);
@@ -16,8 +16,8 @@ public class VirtualMachineTests
     }
 
     [Theory]
-    [MemberData(nameof(InvalidPrograms))]
-    public void ProgramsWithRuntimeExceptions(string output, string exceptionMessage, List<Instruction> instructions)
+    [MemberData(nameof(IllFormedPrograms))]
+    public void RunIllFormedProgram(string output, string exceptionMessage, List<Instruction> instructions)
     {
         FakeEnvironment environment = new();
         VirtualMachine vm = new(instructions, environment);
@@ -27,7 +27,7 @@ public class VirtualMachineTests
         Assert.Equal(output, environment.Output);
     }
 
-    public static TheoryData<string, List<Instruction>> ValidPrograms() => new()
+    public static TheoryData<string, List<Instruction>> WellFormedPrograms() => new()
     {
         {
             "3", [
@@ -86,7 +86,7 @@ public class VirtualMachineTests
         },
     };
 
-    public static TheoryData<string, string, List<Instruction>> InvalidPrograms() => new()
+    public static TheoryData<string, string, List<Instruction>> IllFormedPrograms() => new()
     {
         {
             "", "Попытка снять значение с пустого стека", [
