@@ -26,12 +26,13 @@ public class Lexer<TState, TToken, TTokenType> : AbstractLexer<TState, TToken, T
     {
     }
 
-    public override IReadOnlyList<TToken> GetTokens(IFileReader fileReader)
+    public override IReadOnlyList<TToken> GetTokens(ITextReader textReader)
     {
         List<TToken> tokens = [];
         LexerContext context = new(tokens, TokenGenerationFunc) { Line = 1, Column = 1, TokenBuffer = TokenBuffer };
 
-        while (fileReader.TryNext(out char? c))
+        // ITextReader вернет разделитель в качестве последнего символа, поэтому явный сброс буфера не требуется
+        while (textReader.TryNext(out char? c))
         {
             context.CurrentChar = c.Value;
 

@@ -48,7 +48,7 @@ public abstract class AbstractLexer<TState, TToken, TTokenType>
     /// <summary>
     /// Функция токенизации
     /// </summary>
-    /// <param name="fileReader">Поток, из которого ведется чтение</param>
+    /// <param name="textReader">Поток, из которого ведется чтение</param>
     /// <returns>Список токенов</returns>
-    public abstract IReadOnlyList<TToken> GetTokens(IFileReader fileReader);
+    public abstract IReadOnlyList<TToken> GetTokens(ITextReader textReader);
 }

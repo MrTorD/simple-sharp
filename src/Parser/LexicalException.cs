@@ -1,18 +1,11 @@
 namespace Parser;
 
+#pragma warning disable RCS1194
 public class LexicalException : Exception
 {
-    public LexicalException()
-    {
-    }
-
     public LexicalException(string? message)
         : base(message)
     {
     }
-
-    public LexicalException(string? message, Exception? innerException)
-        : base(message, innerException)
-    {
-    }
 }
+#pragma warning restore RCS1194

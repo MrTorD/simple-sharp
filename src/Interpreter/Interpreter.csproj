@@ -8,6 +8,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <ProjectReference Include="..\CodeGeneration\CodeGeneration.csproj" />
       <ProjectReference Include="..\Parser\Parser.csproj" />
       <ProjectReference Include="..\VirtualMachine\VirtualMachine.csproj" />
     </ItemGroup>

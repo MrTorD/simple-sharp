@@ -1,18 +1,11 @@
 namespace Parser;
 
+#pragma warning disable RCS1194
 public class SyntaxException : Exception
 {
-    public SyntaxException()
-    {
-    }
-
     public SyntaxException(string? message)
         : base(message)
     {
     }
-
-    public SyntaxException(string? message, Exception? innerException)
-        : base(message, innerException)
-    {
-    }
 }
+#pragma warning restore RCS1194

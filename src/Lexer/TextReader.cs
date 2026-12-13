@@ -4,14 +4,21 @@ using Lexer.Abstractions;
 
 namespace Lexer;
 
-public class TextReader : IFileReader
+/// <inheritdoc/>
+public class TextReader : ITextReader
 {
     private readonly string _input;
     private int _position;
 
-    public TextReader(string input)
+    /// <summary>
+    /// Позволяет посимвольно читать ввод. Последний отданный символ является разделителем,
+    /// что убирает необходимость при достижении конца файла явно генерировать лексему на основе оставшихся символов в буфере
+    /// </summary>
+    /// <param name="input">Исходный код</param>
+    /// <param name="lexemesDelimiter">Символ, используемый для разделения лексем</param>
+    public TextReader(string input, char lexemesDelimiter)
     {
-        _input = input + "\n";
+        _input = input + lexemesDelimiter;
         _position = 0;
     }
 

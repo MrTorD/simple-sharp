@@ -1,11 +1,9 @@
 namespace VirtualMachine;
 
+#pragma warning disable RCS1194
 public class RuntimeException : Exception
+#pragma warning restore RCS1194
 {
-    public RuntimeException()
-    {
-    }
-
     public RuntimeException(string? message)
         : base(message)
     {
@@ -16,3 +14,4 @@ public class RuntimeException : Exception
     {
     }
 }
+#pragma warning restore RCS1194

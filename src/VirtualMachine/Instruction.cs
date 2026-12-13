@@ -2,13 +2,24 @@
 
 public record struct Instruction
 {
-    public Instruction(OperationType type, int? operand = null)
+    public Instruction(InstructionType type)
     {
-        OperationType = type;
-        Operand = operand;
+        Type = type;
     }
 
-    public OperationType OperationType { get; }
+    public Instruction(InstructionType type, int operand)
+    {
+        Type = type;
+        Operand = new(operand);
+    }
 
-    public int? Operand { get; }
+    public Instruction(InstructionType type, string operand)
+    {
+        Type = type;
+        Operand = new(operand);
+    }
+
+    public InstructionType Type { get; }
+
+    public InstructionOperand Operand { get; } = new();
 }
