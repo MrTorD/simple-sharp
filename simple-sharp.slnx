@@ -3,6 +3,8 @@
     <File Path="docs/specification.md" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Ast/Ast.csproj" />
+    <Project Path="src/CodeGeneration/CodeGeneration.csproj" />
     <Project Path="src/Interpreter/Interpreter.csproj" />
     <Project Path="src/Lexer.Abstractions/Lexer.Abstractions.csproj" />
     <Project Path="src/Lexer/Lexer.csproj" />

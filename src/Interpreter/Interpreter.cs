@@ -1,3 +1,5 @@
+using CodeGen;
+
 using SimpleSharpLexer;
 
 using VirtualMachine;
@@ -18,7 +20,10 @@ public class Interpreter
         SimpleSharpLexer.SimpleSharpLexer lexer = new();
         IReadOnlyList<Token> tokens = lexer.ParseSourceCode(sourceCode);
         Parser.Parser parser = new(tokens);
-        VirtualMachine.VirtualMachine vm = new(parser.Compile(), _environment);
+        Ast.ProgramNode programNode = parser.ParseProgram();
+        CodeGenerator generator = new();
+        List<Instruction> instructions = generator.Build(programNode);
+        VirtualMachine.VirtualMachine vm = new(instructions, _environment);
         vm.RunProgram();
     }
 }

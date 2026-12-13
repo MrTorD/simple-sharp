@@ -27,7 +27,7 @@ public class SimpleSharpLexer
 
     public IReadOnlyList<Token> ParseSourceCode(string sourceCode)
     {
-        TextReader reader = new(sourceCode);
+        TextReader reader = new(sourceCode, '\n');
         return _lexer.GetTokens(reader);
     }
 }

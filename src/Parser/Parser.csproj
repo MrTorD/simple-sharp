@@ -7,6 +7,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <ProjectReference Include="..\Ast\Ast.csproj" />
       <ProjectReference Include="..\SimpleSharpLexer\SimpleSharpLexer.csproj" />
       <ProjectReference Include="..\VirtualMachine\VirtualMachine.csproj" />
     </ItemGroup>

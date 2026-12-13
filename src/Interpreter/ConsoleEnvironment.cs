@@ -8,4 +8,9 @@ public class ConsoleEnvironment : IEnvironment
     {
         Console.Write(value);
     }
+
+    public string? ReadLine()
+    {
+        return Console.ReadLine();
+    }
 }
