@@ -72,22 +72,7 @@ public class InstructionsBuilder
 
     public void Append(Instruction instruction)
     {
-        if (IsJump(instruction.Type))
-        {
-            throw new InvalidOperationException($"Инструкцию с типом {instruction.Type} нельзя добавить этим методом");
-        }
-
         InsertPoint.Append(instruction);
-    }
-
-    public void AppendJump(InstructionType type, BasicBlock target)
-    {
-        if (!IsJump(type))
-        {
-            throw new InvalidOperationException($"Инструкцию с типом {type} нельзя добавить этим методом");
-        }
-
-        InsertPoint.Append(new Instruction(type, target.Id));
     }
 
     private List<int> CalculateBasicBlockAddresses()

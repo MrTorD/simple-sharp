@@ -117,7 +117,7 @@ public class CodeGenerator : IAstVisitor
             throw new CodeGenerationException($"Функция с именем {expression.Name} не объявлена");
         }
 
-        _builder.AppendJump(InstructionType.Call, block);
+        _builder.Append(new(InstructionType.Call, block.Id));
     }
 
     public void Visit(LiteralExpression expression)
