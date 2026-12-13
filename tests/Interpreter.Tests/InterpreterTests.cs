@@ -140,5 +140,10 @@ public class InterpreterTests
             "void main() { int y = 4; Foo(2); Write(x); } ",
             [], new("Переменная с именем x не найдена")
         },
+        {
+            "void Foo() { int y=1; Write(x);} " +
+            "void main() { int x = 2; Foo(); Write(y); } ",
+            [], new("Переменная с именем y не найдена")
+        },
     };
 }
