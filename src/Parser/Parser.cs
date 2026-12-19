@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 using Ast;
@@ -7,7 +8,9 @@ using Ast.Statements;
 
 using SimpleSharpLexer;
 
+using Expression = Ast.Expressions.Expression;
 using Type = Ast.Declarations.Type;
+using UnaryExpression = Ast.Expressions.UnaryExpression;
 
 namespace Parser;
 
@@ -68,7 +71,7 @@ public class Parser
     }
 
     /// <summary>
-    /// return_type = "int" | "void" ;
+    /// return_type = "int" | "float" | "bool"  | "void" ;
     /// </summary>
     private Type ParseReturnType()
     {
@@ -77,6 +80,8 @@ public class Parser
         {
             TokenType.Void => Type.Void,
             TokenType.Int => Type.Int,
+            TokenType.Float => Type.Float,
+            TokenType.Bool => Type.Bool,
             _ => throw new SyntaxException(GetUnexpectedLexemeMessage([TokenType.Void, TokenType.Int], token)),
         };
         _tokens.Dequeue();
@@ -97,8 +102,7 @@ public class Parser
     /// </summary>
     private List<ParameterDeclaration> ParseParametersList()
     {
-        List<ParameterDeclaration> parameters = new();
-        parameters.Add(ParseParameterDeclaration());
+        List<ParameterDeclaration> parameters = [ParseParameterDeclaration()];
         while (PeekNextToken().Type == TokenType.Comma)
         {
             _tokens.Dequeue();
@@ -130,11 +134,7 @@ public class Parser
         List<Statement> statements = new();
         while (_tokens.TryPeek(out Token token) && token.Type != TokenType.CloseBrace)
         {
-            Statement? statement = ParseStatement();
-            if (statement != null)
-            {
-                statements.Add(statement);
-            }
+            statements.Add(ParseStatement());
         }
 
         Match(TokenType.CloseBrace);
@@ -145,11 +145,11 @@ public class Parser
     /// <summary>
     /// statement = declaration_statement | embedded_statement ;
     /// </summary>
-    private Statement? ParseStatement()
+    private Statement ParseStatement()
     {
         return PeekNextToken().Type switch
         {
-            TokenType.Int => ParseDeclarationStatement(),
+            TokenType.Int or TokenType.Float or TokenType.Bool => ParseDeclarationStatement(),
             _ => ParseEmbeddedStatement(),
         };
     }
@@ -169,35 +169,115 @@ public class Parser
     }
 
     /// <summary>
-    /// variable_type = "int" ;
+    /// variable_type = "int" | "float" | "bool" ;
     /// </summary>
     private Type ParseVariableType()
     {
-        Match(TokenType.Int);
-        return Type.Int;
+        Token token = PeekNextToken();
+        Type type = token.Type switch
+        {
+            TokenType.Int => Type.Int,
+            TokenType.Bool => Type.Bool,
+            TokenType.Float => Type.Float,
+            _ => throw new SyntaxException(
+                GetUnexpectedLexemeMessage([TokenType.Int, TokenType.Float, TokenType.Bool], token)),
+        };
+
+        _tokens.Dequeue();
+
+        return type;
     }
 
     /// <summary>
-    /// embedded_statement = block | empty_statement | expression_statement | return_statement ;
+    /// embedded_statement = block | if_statement | while_statement | for_statement | break_statement | continue_statement | expression_statement | return_statement ;
     /// </summary>
-    private Statement? ParseEmbeddedStatement()
+    private Statement ParseEmbeddedStatement()
     {
         return PeekNextToken().Type switch
         {
             TokenType.OpenBrace => ParseBlock(),
-            TokenType.Semicolon => ParseEmptyStatement(),
+            TokenType.If => ParseIfStatement(),
+            TokenType.While => ParseWhileStatement(),
+            TokenType.For => ParseForStatement(),
+            TokenType.Break => ParseBreakStatement(),
+            TokenType.Continue => ParseContinueStatement(),
             TokenType.Return => ParseReturnStatement(),
             _ => ParseExpressionStatement(),
         };
     }
 
     /// <summary>
-    /// empty_statement = ";" ;
+    /// if_statement = "if", "(", expression, ")", embedded_statement, [ "else", embedded_statement ] ;
     /// </summary>
-    private Statement? ParseEmptyStatement()
+    private IfStatement ParseIfStatement()
     {
+        Match(TokenType.If);
+        Match(TokenType.OpenParenthesis);
+        Expression condition = ParseExpression();
+        Match(TokenType.CloseParenthesis);
+        Statement thenBranch = ParseEmbeddedStatement();
+        if (PeekNextToken().Type != TokenType.Else)
+        {
+            return new(condition, thenBranch);
+        }
+
+        Match(TokenType.Else);
+        Statement elseBranch = ParseEmbeddedStatement();
+
+        return new(condition, thenBranch, elseBranch);
+    }
+
+    /// <summary>
+    /// while_statement = "while", "(", expression, ")", embedded_statement ;
+    /// </summary>
+    private Statement ParseWhileStatement()
+    {
+        Match(TokenType.While);
+        Match(TokenType.OpenParenthesis);
+        Expression condition = ParseExpression();
+        Match(TokenType.CloseParenthesis);
+        Statement body = ParseEmbeddedStatement();
+
+        return new WhileStatement(condition, body);
+    }
+
+    /// <summary>
+    /// for_statement = "for", "(", declaration_statement, expression, ";", expression_statement, ")", embedded_statement ;
+    /// </summary>
+    private Statement ParseForStatement()
+    {
+        Match(TokenType.For);
+        Match(TokenType.OpenParenthesis);
+        DeclarationStatement iterator = ParseDeclarationStatement();
+        Expression condition = ParseExpression();
         Match(TokenType.Semicolon);
-        return null;
+        ExpressionStatement step = ParseExpressionStatement();
+        Match(TokenType.CloseParenthesis);
+        Statement body = ParseEmbeddedStatement();
+
+        return new ForStatement(iterator, condition, step, body);
+    }
+
+    /// <summary>
+    /// break_statement = "break", ";" ;
+    /// </summary>
+    private BreakStatement ParseBreakStatement()
+    {
+        Match(TokenType.Break);
+        Match(TokenType.Semicolon);
+
+        return new BreakStatement();
+    }
+
+    /// <summary>
+    /// continue_statement = "continue", ";" ;
+    /// </summary>
+    private ContinueStatement ParseContinueStatement()
+    {
+        Match(TokenType.Continue);
+        Match(TokenType.Semicolon);
+
+        return new ContinueStatement();
     }
 
     /// <summary>
@@ -278,8 +358,7 @@ public class Parser
     /// </summary>
     private List<Expression> ParseArgumentsList()
     {
-        List<Expression> arguments = new();
-        arguments.Add(ParseExpression());
+        List<Expression> arguments = [ParseExpression()];
         while (PeekNextToken().Type == TokenType.Comma)
         {
             Match(TokenType.Comma);
@@ -298,11 +377,11 @@ public class Parser
     }
 
     /// <summary>
-    /// assignment_expression = additive_expression, [ "=", assignment_expression ] ;
+    /// assignment_expression = logical_or_expression, [ "=", assignment_expression ] ;
     /// </summary>
     private Expression ParseAssignmentExpression()
     {
-        Expression expression = ParseAdditiveExpression();
+        Expression expression = ParseLogicalOrExpression();
         if (PeekNextToken().Type != TokenType.Assign)
         {
             return expression;
@@ -310,6 +389,62 @@ public class Parser
 
         _tokens.Dequeue();
         return new AssignmentExpression(expression, ParseAssignmentExpression());
+    }
+
+    /// <summary>
+    /// logical_or_expression = logical_and_expression, { "||", logical_and_expression } ;
+    /// </summary>
+    private Expression ParseLogicalOrExpression()
+    {
+        Expression expression = ParseLogicalAndExpression();
+        while (PeekNextToken().Type == TokenType.Or)
+        {
+            _tokens.Dequeue();
+            expression = new BinaryOperationExpression(expression, BinaryOperation.Or, ParseLogicalAndExpression());
+        }
+
+        return expression;
+    }
+
+    /// <summary>
+    /// logical_and_expression = relational_expression, { "&&", relational_expression } ;
+    /// </summary>
+    private Expression ParseLogicalAndExpression()
+    {
+        Expression expression = ParseRelationalExpression();
+        while (PeekNextToken().Type == TokenType.And)
+        {
+            _tokens.Dequeue();
+            expression = new BinaryOperationExpression(expression, BinaryOperation.And, ParseRelationalExpression());
+        }
+
+        return expression;
+    }
+
+    /// <summary>
+    /// relational_expression = additive_expression, { ("==" | "!=" | "&lt;" | ">" | "&lt;=" | ">=" ), additive_expression } ;
+    /// </summary>
+    private Expression ParseRelationalExpression()
+    {
+        Expression expression = ParseAdditiveExpression();
+
+        while (PeekNextToken().Type is TokenType.Equals or TokenType.NotEquals or TokenType.Less or TokenType.Greater
+               or TokenType.LessOrEquals or TokenType.GreaterOrEquals)
+        {
+            BinaryOperation op = _tokens.Dequeue().Type switch
+            {
+                TokenType.Equals => BinaryOperation.Equal,
+                TokenType.NotEquals => BinaryOperation.NotEqual,
+                TokenType.Less => BinaryOperation.LessThan,
+                TokenType.Greater => BinaryOperation.GreaterThan,
+                TokenType.LessOrEquals => BinaryOperation.LessThanOrEqual,
+                _ => BinaryOperation.GreaterThanOrEqual,
+            };
+
+            expression = new BinaryOperationExpression(expression, op, ParseAdditiveExpression());
+        }
+
+        return expression;
     }
 
     /// <summary>
@@ -370,21 +505,29 @@ public class Parser
     }
 
     /// <summary>
-    /// unary_expression = "-", unary_expression | primary_expression ;
+    /// unary_expression = ("-" | "!"), unary_expression | primary_expression ;
     /// </summary>
     private Expression ParseUnaryExpression()
     {
-        if (PeekNextToken().Type != TokenType.Minus)
+        UnaryOperation? operation = PeekNextToken().Type switch
+        {
+            TokenType.Minus => UnaryOperation.Minus,
+            TokenType.Not => UnaryOperation.Not,
+            _ => null,
+        };
+
+        if (operation is null)
         {
             return ParsePrimaryExpression();
         }
 
         _tokens.Dequeue();
-        return new UnaryMinusExpression(ParseUnaryExpression());
+
+        return new UnaryExpression(operation.Value, ParseUnaryExpression());
     }
 
     /// <summary>
-    /// primary_expression = int_literal | name_expression | "(", expression, ")" ;
+    /// primary_expression = ( int_literal | bool_literal | float_literal ) | name_expression | "(", expression, ")" ;
     /// </summary>
     private Expression ParsePrimaryExpression()
     {
@@ -394,6 +537,17 @@ public class Parser
             case TokenType.IntLiteral:
                 _tokens.Dequeue();
                 return new LiteralExpression(int.Parse(token.Value!));
+            case TokenType.True:
+            case TokenType.False:
+                _tokens.Dequeue();
+                return new LiteralExpression(token.Type == TokenType.True);
+            case TokenType.FloatLiteral:
+                _tokens.Dequeue();
+                return new LiteralExpression(
+                    float.Parse(
+                        token.Value!,
+                        NumberStyles.None | NumberStyles.AllowDecimalPoint,
+                        CultureInfo.InvariantCulture));
             case TokenType.Identifier:
                 return ParseNameExpression();
             case TokenType.OpenParenthesis:

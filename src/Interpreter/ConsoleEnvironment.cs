@@ -9,6 +9,11 @@ public class ConsoleEnvironment : IEnvironment
         Console.Write(value);
     }
 
+    public void Write(float value)
+    {
+        Console.Write(value);
+    }
+
     public string? ReadLine()
     {
         return Console.ReadLine();

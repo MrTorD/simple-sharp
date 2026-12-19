@@ -1,8 +1,9 @@
+﻿using System.Globalization;
 using System.Text;
 
 using VirtualMachine;
 
-namespace Interpreter.Tests;
+namespace TestDoubles;
 
 public class FakeEnvironment : IEnvironment
 {
@@ -19,6 +20,12 @@ public class FakeEnvironment : IEnvironment
     public void Write(int value)
     {
         _output.Append(value);
+    }
+
+    public void Write(float value)
+    {
+        string s = value.ToString(CultureInfo.InvariantCulture);
+        _output.Append(s);
     }
 
     public string? ReadLine()

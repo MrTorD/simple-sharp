@@ -16,6 +16,11 @@ public enum TokenType
     Int,
 
     /// <summary>
+    /// Ключевое слово float
+    /// </summary>
+    Float,
+
+    /// <summary>
     /// Ключевое слово bool
     /// </summary>
     Bool,
@@ -66,6 +71,11 @@ public enum TokenType
     While,
 
     /// <summary>
+    /// Ключевое слово for
+    /// </summary>
+    For,
+
+    /// <summary>
     /// Ключевое слово return
     /// </summary>
     Return,
@@ -84,6 +94,11 @@ public enum TokenType
     /// Целочисленный литерал
     /// </summary>
     IntLiteral,
+
+    /// <summary>
+    /// Литерал числа с плавающей точкой
+    /// </summary>
+    FloatLiteral,
 
     /// <summary>
     /// Строковый литерал

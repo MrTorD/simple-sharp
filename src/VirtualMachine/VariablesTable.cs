@@ -1,8 +1,10 @@
+using Ast;
+
 namespace VirtualMachine;
 
 public class VariablesTable
 {
-    private readonly Dictionary<string, int> _variables;
+    private readonly Dictionary<string, Value> _variables;
 
     public VariablesTable(VariablesTable? parent = null)
     {
@@ -12,7 +14,7 @@ public class VariablesTable
 
     public VariablesTable? Parent { get; }
 
-    public void DefineVariable(string name, int value)
+    public void DefineVariable(string name, Value value)
     {
         if (!_variables.TryAdd(name, value))
         {
@@ -20,9 +22,9 @@ public class VariablesTable
         }
     }
 
-    public int GetValue(string name)
+    public Value GetValue(string name)
     {
-        if (_variables.TryGetValue(name, out int value))
+        if (_variables.TryGetValue(name, out Value value))
         {
             return value;
         }
@@ -31,7 +33,7 @@ public class VariablesTable
                throw new RuntimeException($"Переменная с именем {name} не найдена");
     }
 
-    public void AssignVariable(string name, int value)
+    public void AssignVariable(string name, Value value)
     {
         if (_variables.ContainsKey(name))
         {

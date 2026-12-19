@@ -9,12 +9,14 @@
     <Project Path="src/Lexer.Abstractions/Lexer.Abstractions.csproj" />
     <Project Path="src/Lexer/Lexer.csproj" />
     <Project Path="src/Parser/Parser.csproj" />
+    <Project Path="src/Semantics/Semantics.csproj" />
     <Project Path="src/SimpleSharpLexer/SimpleSharpLexer.csproj" />
     <Project Path="src/VirtualMachine/VirtualMachine.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Interpreter.Tests/Interpreter.Tests.csproj" />
     <Project Path="tests/Lexer.Tests/Lexer.Tests.csproj" />
+    <Project Path="tests/TestDoubles/TestDoubles.csproj" />
     <Project Path="tests/VirtualMachine.Tests/VirtualMachine.Tests.csproj" />
   </Folder>
 </Solution>

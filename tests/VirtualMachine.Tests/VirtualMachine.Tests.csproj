@@ -19,7 +19,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\Interpreter.Tests\Interpreter.Tests.csproj" />
+      <ProjectReference Include="..\TestDoubles\TestDoubles.csproj" />
     </ItemGroup>
 
 </Project>

@@ -11,4 +11,14 @@ public enum Type
     /// Целое число
     /// </summary>
     Int,
+
+    /// <summary>
+    /// Число с плавающей точкой
+    /// </summary>
+    Float,
+
+    /// <summary>
+    /// Значение логического типа
+    /// </summary>
+    Bool,
 }
