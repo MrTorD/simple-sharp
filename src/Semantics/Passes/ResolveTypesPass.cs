@@ -64,7 +64,7 @@ public class ResolveTypesPass : AbstractPass
         expression.Type = expression.Left.Type;
     }
 
-    private string GetDifferentOperandsMessage()
+    private static string GetDifferentOperandsMessage()
     {
         return "Операнды бинарной операции должны иметь одинаковые типы";
     }

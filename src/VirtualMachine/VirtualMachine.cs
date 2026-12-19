@@ -155,7 +155,7 @@ public class VirtualMachine
                         line,
                         NumberStyles.None | NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
                         CultureInfo.InvariantCulture,
-                        out float result))
+                        out float result) || !float.IsFinite(result))
                 {
                     throw new RuntimeException($"Строка {line} не является допустимым числом с плавающей точкой");
                 }
@@ -273,7 +273,7 @@ public class VirtualMachine
         Value right = _values.Pop();
         Value left = _values.Pop();
         Value result = new(op.Invoke(left.AsFloat(), right.AsFloat()));
-        if (float.IsInfinity(result.AsFloat()) || float.IsNaN(result.AsFloat()))
+        if (!float.IsFinite(result.AsFloat()))
         {
             throw new RuntimeException("Невалидная операция с числом с плавающей точкой");
         }

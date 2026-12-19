@@ -599,7 +599,7 @@ public class Parser
             : throw new SyntaxException("Ожидалась лексема, встречен конец файла");
     }
 
-    private string GetUnexpectedLexemeMessage(List<TokenType> expected, Token actual)
+    private static string GetUnexpectedLexemeMessage(List<TokenType> expected, Token actual)
     {
         StringBuilder sb = new($"Строка {actual.Line}, столбец {actual.Column}: Ожидались лексемы: ");
         foreach (TokenType type in expected)
