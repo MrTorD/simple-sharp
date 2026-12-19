@@ -16,21 +16,12 @@ public class VariablesTable
 
     public void DefineVariable(string name, Value value)
     {
-        if (!_variables.TryAdd(name, value))
-        {
-            throw new RuntimeException($"Переменная с именем {name} уже существует");
-        }
+        _variables.Add(name, value);
     }
 
     public Value GetValue(string name)
     {
-        if (_variables.TryGetValue(name, out Value value))
-        {
-            return value;
-        }
-
-        return Parent?.GetValue(name) ??
-               throw new RuntimeException($"Переменная с именем {name} не найдена");
+        return _variables.TryGetValue(name, out Value value) ? value : Parent!.GetValue(name);
     }
 
     public void AssignVariable(string name, Value value)
@@ -41,11 +32,6 @@ public class VariablesTable
             return;
         }
 
-        if (Parent == null)
-        {
-            throw new RuntimeException($"Переменная с именем {name} не найдена");
-        }
-
-        Parent.AssignVariable(name, value);
+        Parent!.AssignVariable(name, value);
     }
 }

@@ -46,6 +46,12 @@ public class InterpreterTests
         { "void main() { WriteInt( (11 - -(4 % 3)) / 3 ); }", [], "4" },
         { "void main() { WriteInt(2 ^ -2); }", [], "0" },
         { "void main() { WriteInt(0 ^ 0); }", [], "1" },
+        {
+            "void main() { " +
+            "float value = 2.3 + 2.4 * 1.2 - 0.2 / 0.1; " +
+            "if (value >= 3.18 && value <= 3.19) WriteInt(1);}",
+            [], "1"
+        },
         { "int myFunc(int x) { return x * x; } void main() { WriteInt(myFunc(5)); }", [], "25" },
         { "void main() { int x = 7; WriteInt(x - 1); WriteInt(x); }", [], "67" },
         { "void main() { int x = 2; int y = 4; x = y = 7; WriteInt(x); WriteInt(y);}", [], "77" },
@@ -254,7 +260,7 @@ public class InterpreterTests
                 "Операнды логической " +
                 "операции должны иметь тип Bool, получен Int")
         },
-        { "void main() { float x = 2; }", [], new("Операнды операции присваивания должны иметь одинаковые типы") },
+        { "void main() { float x = 2; }", [], new("Операнды бинарной операции должны иметь одинаковые типы") },
         {
             "int Foo() { if (5 > 4) return 5; }" +
             "void main() {}",
@@ -270,6 +276,11 @@ public class InterpreterTests
             "void main() {}",
             [], new("Инструкция continue должна находиться в теле цикла")
         },
+        {
+            "void main() { Foo();} " +
+            "int Foo() { return 4.; }",
+            [], new("Тип возвращаемого значения функции не соответствует типу выражения")
+        },
         { "", [], new("Программа должна иметь точку входа") },
         { "void main() { Foo(5); }", [], new("Функция с именем Foo не объявлена") },
         { "int Foo() {return 4;} int Foo(int x){return x;}", [], new("Функция с именем Foo уже объявлена") },
@@ -279,6 +290,22 @@ public class InterpreterTests
         { "void WriteInt() {} void main() {}", [], new("Функция с именем WriteInt уже объявлена") },
         { "void main() { WriteFloat(4.0 % 2.0); }", [], new("Операция DivWithRemainder запрещена для типа Float") },
         { "void main() { WriteFloat(4.0 ^ 2.0); }", [], new("Операция Exponent запрещена для типа Float") },
+        { "void main() { if (!5) WriteInt(1); }", [], new("Операндом логического НЕ должен быть тип Bool") },
+        { "void main() { int x = 4; x = 4.; }", [], new("Операнды бинарной операции должны иметь одинаковые типы") },
+        {
+            "void main() { if (!false && -false) WriteInt(1); }", [], new(
+                "Операндом унарного " +
+                "минуса должен быть Float или Int")
+        },
+        {
+            "void main() { if (false == false) " +
+            "WriteInt(1); }",
+            [], new("Операнды операции сравнения должны иметь тип Float или Int, получен Bool")
+        },
+        {
+            "void main() { if (!false == 4) WriteInt(1); }", [], new(
+                "Операнды бинарной операции должны иметь одинаковые типы")
+        },
     };
 
     public static TheoryData<string, List<string>, RuntimeException> ProgramsWithRuntimeExceptions() => new()

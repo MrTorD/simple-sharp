@@ -120,15 +120,7 @@ public class VirtualMachine
 
                 break;
             case InstructionType.Abs:
-                if (_values.Peek().IsInt())
-                {
-                    ExecuteUnaryOp(Math.Abs);
-                }
-                else
-                {
-                    ExecuteUnaryOp((float value) => Math.Abs(value));
-                }
-
+                ExecuteUnaryOp(Math.Abs);
                 break;
             case InstructionType.Exponent:
                 ExecuteBinaryOp((left, right) => checked((int)Math.Pow(left, right)));
@@ -317,13 +309,6 @@ public class VirtualMachine
     {
         Value operand = _values.Pop();
         Value result = new(op.Invoke(operand.AsInt()));
-        _values.Push(result);
-    }
-
-    private void ExecuteUnaryOp(Func<float, float> op)
-    {
-        Value operand = _values.Pop();
-        Value result = new(op.Invoke(operand.AsFloat()));
         _values.Push(result);
     }
 
