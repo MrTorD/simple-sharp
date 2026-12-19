@@ -118,8 +118,4 @@ public abstract class AbstractPass : IAstVisitor
     {
         expression.Operand.Accept(this);
     }
-
-    public void Visit(BuiltinFunctionDeclaration declaration)
-    {
-    }
 }

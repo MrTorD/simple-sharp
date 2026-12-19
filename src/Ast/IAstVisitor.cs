@@ -43,6 +43,4 @@ public interface IAstVisitor
     void Visit(VariableAccessExpression expression);
 
     void Visit(UnaryExpression expression);
-
-    void Visit(BuiltinFunctionDeclaration declaration);
 }
