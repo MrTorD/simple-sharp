@@ -226,10 +226,9 @@ public class CodeGenerator : IAstVisitor
     public void Visit(AssignmentExpression expression)
     {
         expression.Right.Accept(this);
-        VariableAccessExpression access = (expression.Left as VariableAccessExpression)!;
 
         _builder.Append(new(InstructionType.Duplicate));
-        _builder.Append(new(InstructionType.StoreVar, access.Name));
+        _builder.Append(new(InstructionType.StoreVar, expression.Variable.Name));
     }
 
     public void Visit(VariableAccessExpression expression)
@@ -245,10 +244,6 @@ public class CodeGenerator : IAstVisitor
             : InstructionType.Not;
 
         _builder.Append(new(type));
-    }
-
-    public void Visit(BuiltinFunctionDeclaration declaration)
-    {
     }
 
     private void GenerateShortCircuit(BinaryOperationExpression expression)

@@ -1,4 +1,6 @@
-﻿using VirtualMachine;
+﻿using System.Globalization;
+
+using VirtualMachine;
 
 namespace Interpreter;
 
@@ -11,7 +13,7 @@ public class ConsoleEnvironment : IEnvironment
 
     public void Write(float value)
     {
-        Console.Write(value);
+        Console.Write(value.ToString("R", CultureInfo.InvariantCulture));
     }
 
     public string? ReadLine()

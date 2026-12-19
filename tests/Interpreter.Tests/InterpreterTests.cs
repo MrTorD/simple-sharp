@@ -73,6 +73,11 @@ public class InterpreterTests
         { "void main() { WriteInt(AbsInt(-2147483647)); WriteInt(AbsInt(2)); }", [], "21474836472" },
         { "void main() { float x = 5.; WriteFloat(x / 2.); }", [], "2.5" },
         {
+            "void main() { WriteInt(Foo(4)); WriteInt(Foo(-2)); }" +
+            "int Foo(int x) { if (x > 0) return x; else return 2 * x; }",
+            [], "4-4"
+        },
+        {
             """
             int Fibonacci(int n) 
             {
@@ -253,12 +258,11 @@ public class InterpreterTests
         {
             "void main() {" +
             "bool flag = true + true; }",
-            [], new("Операнды арифметической операции должны иметь тип Float или Int, получен Bool")
+            [], new("Операнды операции Add должны иметь тип Float, Int, получен Bool")
         },
         {
             "void main() { int x = 2 && 3; }", [], new(
-                "Операнды логической " +
-                "операции должны иметь тип Bool, получен Int")
+                "Операнды операции And должны иметь тип Bool, получен Int")
         },
         { "void main() { float x = 2; }", [], new("Операнды бинарной операции должны иметь одинаковые типы") },
         {
@@ -288,8 +292,16 @@ public class InterpreterTests
         { "int main() { WriteInt(5); }", [], new("Программа должна иметь точку входа") },
         { "void Foo() {main();} void main() {}", [], new("Вызов функции main недопустим") },
         { "void WriteInt() {} void main() {}", [], new("Функция с именем WriteInt уже объявлена") },
-        { "void main() { WriteFloat(4.0 % 2.0); }", [], new("Операция DivWithRemainder запрещена для типа Float") },
-        { "void main() { WriteFloat(4.0 ^ 2.0); }", [], new("Операция Exponent запрещена для типа Float") },
+        {
+            "void main() { WriteFloat(4.0 % 2.0); }", [], new(
+                "Операнды операции DivWithRemainder" +
+                " должны иметь тип Int, получен Float")
+        },
+        {
+            "void main() { WriteFloat(4.0 ^ 2.0); }", [], new(
+                "Операнды операции Exponent " +
+                "должны иметь тип Int, получен Float")
+        },
         { "void main() { if (!5) WriteInt(1); }", [], new("Операндом логического НЕ должен быть тип Bool") },
         { "void main() { int x = 4; x = 4.; }", [], new("Операнды бинарной операции должны иметь одинаковые типы") },
         {
@@ -300,7 +312,7 @@ public class InterpreterTests
         {
             "void main() { if (false == false) " +
             "WriteInt(1); }",
-            [], new("Операнды операции сравнения должны иметь тип Float или Int, получен Bool")
+            [], new("Операнды операции Equal должны иметь тип Float, Int, получен Bool")
         },
         {
             "void main() { if (!false == 4) WriteInt(1); }", [], new(

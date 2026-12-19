@@ -24,7 +24,7 @@ public class FakeEnvironment : IEnvironment
 
     public void Write(float value)
     {
-        string s = value.ToString(CultureInfo.InvariantCulture);
+        string s = value.ToString("R", CultureInfo.InvariantCulture);
         _output.Append(s);
     }
 

@@ -1,3 +1,5 @@
+using System.Text;
+
 using Ast.Expressions;
 using Ast.Statements;
 
@@ -45,30 +47,17 @@ public class CheckTypesPass : AbstractPass
     {
         base.Visit(expression);
 
-        if (OperationsUtils.IsLogicalOperation(expression.Operation) && expression.Left.Type != Type.Bool)
+        BinaryOperation op = expression.Operation;
+        List<Type> expectedOperandTypes = expression.Operation switch
         {
-            throw new SemanticException(
-                $"Операнды логической операции должны иметь тип {Type.Bool}, получен {expression.Left.Type}");
-        }
+            _ when OperationsUtils.IsLogicalOperation(op) => [Type.Bool],
+            _ when OperationsUtils.IsRelationalOperation(op) => [Type.Float, Type.Int],
+            _ when OperationsUtils.IsArithmeticOperation(op) && OperationsUtils.IsLegalFloatOperation(op) =>
+                [Type.Float, Type.Int],
+            _ => [Type.Int],
+        };
 
-        if (OperationsUtils.IsRelationalOperation(expression.Operation) && expression.Left.Type is not (Type.Float
-                or Type.Int))
-        {
-            throw new SemanticException(
-                $"Операнды операции сравнения должны иметь тип {Type.Float} или {Type.Int}, получен {expression.Left.Type}");
-        }
-
-        if (OperationsUtils.IsArithmeticOperation(expression.Operation) && expression.Left.Type is not (Type.Float
-                or Type.Int))
-        {
-            throw new SemanticException(
-                $"Операнды арифметической операции должны иметь тип {Type.Float} или {Type.Int}, получен {expression.Left.Type}");
-        }
-
-        if (expression.Type == Type.Float && !OperationsUtils.IsLegalFloatOperation(expression.Operation))
-        {
-            throw new SemanticException($"Операция {expression.Operation} запрещена для типа {Type.Float}");
-        }
+        CheckOperandTypes(expression.Operation, expression.Left.Type, expectedOperandTypes);
     }
 
     public override void Visit(UnaryExpression expression)
@@ -93,5 +82,24 @@ public class CheckTypesPass : AbstractPass
             throw new SemanticException(
                 $"Выражение в {statement} должно иметь тип {expectedType}, получен {actualType}");
         }
+    }
+
+    private static void CheckOperandTypes(BinaryOperation operation, Type actualType, List<Type> expectedTypes)
+    {
+        if (expectedTypes.Contains(actualType))
+        {
+            return;
+        }
+
+        StringBuilder sb = new();
+        sb.Append($"Операнды операции {operation} должны иметь тип");
+        foreach (Type type in expectedTypes)
+        {
+            sb.Append($" {type},");
+        }
+
+        sb.Append($" получен {actualType}");
+
+        throw new SemanticException(sb.ToString());
     }
 }
