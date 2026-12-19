@@ -16,9 +16,14 @@ public enum LexerState
     IdentifierOrKeyword,
 
     /// <summary>
-    /// Состояние чтения числового литерала
+    /// Состояние чтения литерала целого числа
     /// </summary>
     IntLiteral,
+
+    /// <summary>
+    /// Состояние чтения литерала числа с плавающей точкой
+    /// </summary>
+    FloatLiteral,
 
     /// <summary>
     /// Состояние чтения символьного литерала

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Lexer;
 using Lexer.Abstractions;
 
@@ -51,7 +53,9 @@ internal static class SimpleSharpRules
         ["if"] = TokenType.If,
         ["else"] = TokenType.Else,
         ["while"] = TokenType.While,
+        ["for"] = TokenType.For,
         ["int"] = TokenType.Int,
+        ["float"] = TokenType.Float,
         ["bool"] = TokenType.Bool,
         ["char"] = TokenType.Char,
         ["string"] = TokenType.String,
@@ -79,6 +83,7 @@ internal static class SimpleSharpRules
                 [LexerState.CharReceived] = GetCharReceivedRules(),
                 [LexerState.CharEscapeCharacter] = GetCharEscapeCharacterRules(),
                 [LexerState.IntLiteral] = GetIntLiteralRules(),
+                [LexerState.FloatLiteral] = GetFloatLiteralRules(),
                 [LexerState.SlashReceived] = GetSlashRules(),
                 [LexerState.CarriageReturnReceived] = GetCarriageReturnRules(),
                 [LexerState.Comment] = GetCommentRules(),
@@ -288,6 +293,41 @@ internal static class SimpleSharpRules
                     Condition = char.IsAsciiDigit,
                     Transition = new(
                         LexerState.IntLiteral,
+                        builder => builder
+                            .AppendCurrentChar()
+                            .AdvanceColumn()),
+                })
+            .Prepend(
+                new()
+                {
+                    Condition = c => c == '.',
+                    Transition = new(
+                        LexerState.FloatLiteral,
+                        builder => builder
+                            .AppendCurrentChar()
+                            .AdvanceColumn()),
+                })
+            .ToList();
+    }
+
+    private static List<TransitionRule<LexerState, TokenType>> GetFloatLiteralRules()
+    {
+        return GetMainStateRules(b => b
+                .PopValidatedToken(
+                    value => float.TryParse(
+                        value,
+                        NumberStyles.None | NumberStyles.AllowDecimalPoint,
+                        CultureInfo.InvariantCulture,
+                        out float num) && !float.IsInfinity(num),
+                    TokenType.FloatLiteral,
+                    TokenType.Error,
+                    "Литерал числа с плавающей точкой слишком большой"))
+            .Prepend(
+                new()
+                {
+                    Condition = char.IsAsciiDigit,
+                    Transition = new(
+                        LexerState.FloatLiteral,
                         builder => builder
                             .AppendCurrentChar()
                             .AdvanceColumn()),

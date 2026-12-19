@@ -1,5 +1,7 @@
 using CodeGen;
 
+using Semantics;
+
 using SimpleSharpLexer;
 
 using VirtualMachine;
@@ -21,6 +23,8 @@ public class Interpreter
         IReadOnlyList<Token> tokens = lexer.ParseSourceCode(sourceCode);
         Parser.Parser parser = new(tokens);
         Ast.ProgramNode programNode = parser.ParseProgram();
+        SemanticsChecker checker = new();
+        checker.Check(programNode);
         CodeGenerator generator = new();
         List<Instruction> instructions = generator.Build(programNode);
         VirtualMachine.VirtualMachine vm = new(instructions, _environment);

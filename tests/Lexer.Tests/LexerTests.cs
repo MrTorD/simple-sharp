@@ -6,7 +6,7 @@ public class LexerTests
 {
     [Theory]
     [MemberData(nameof(GetIdentifiersAndKeywordsData))]
-    [MemberData(nameof(GetIntLiterals))]
+    [MemberData(nameof(GetNumberLiterals))]
     [MemberData(nameof(GetCharLiteralsData))]
     [MemberData(nameof(GetStringLiteralsData))]
     [MemberData(nameof(GetWhitespacesAndCommentsData))]
@@ -24,19 +24,20 @@ public class LexerTests
         return new TheoryData<string, List<Token>>
         {
             {
-                " bool string char int struct void ", [
+                " bool string char int struct void float", [
                     new Token(TokenType.Bool) { Line = 1, Column = 6 },
                     new Token(TokenType.String) { Line = 1, Column = 13 },
                     new Token(TokenType.Char) { Line = 1, Column = 18 },
                     new Token(TokenType.Int) { Line = 1, Column = 22 },
                     new Token(TokenType.Struct) { Line = 1, Column = 29 },
                     new Token(TokenType.Void) { Line = 1, Column = 34 },
+                    new Token(TokenType.Float) { Line = 1, Column = 40 },
                 ]
             },
             {
-                "123Aboba", [
+                "123sample", [
                     new Token(TokenType.IntLiteral, "123") { Line = 1, Column = 4 },
-                    new Token(TokenType.Identifier, "Aboba") { Line = 1, Column = 9 },
+                    new Token(TokenType.Identifier, "sample") { Line = 1, Column = 10 },
                 ]
             },
             {
@@ -46,13 +47,14 @@ public class LexerTests
                 ]
             },
             {
-                "if else while break continue return ", [
+                "if else while for break continue return", [
                     new Token(TokenType.If) { Line = 1, Column = 3 },
                     new Token(TokenType.Else) { Line = 1, Column = 8 },
                     new Token(TokenType.While) { Line = 1, Column = 14 },
-                    new Token(TokenType.Break) { Line = 1, Column = 20 },
-                    new Token(TokenType.Continue) { Line = 1, Column = 29 },
-                    new Token(TokenType.Return) { Line = 1, Column = 36 },
+                    new Token(TokenType.For) { Line = 1, Column = 18 },
+                    new Token(TokenType.Break) { Line = 1, Column = 24 },
+                    new Token(TokenType.Continue) { Line = 1, Column = 33 },
+                    new Token(TokenType.Return) { Line = 1, Column = 40 },
                 ]
             },
             {
@@ -83,7 +85,7 @@ public class LexerTests
         };
     }
 
-    public static TheoryData<string, List<Token>> GetIntLiterals()
+    public static TheoryData<string, List<Token>> GetNumberLiterals()
     {
         return new TheoryData<string, List<Token>>
         {
@@ -106,6 +108,17 @@ public class LexerTests
                 "2147483647 2147483648", [
                     new Token(TokenType.IntLiteral, "2147483647") { Line = 1, Column = 11 },
                     new Token(TokenType.Error, "Целочисленный литерал слишком большой") { Line = 1, Column = 22 },
+                ]
+            },
+            {
+                "123.4424 132. 44 999999999999999999999999999999999999999.", [
+                    new Token(TokenType.FloatLiteral, "123.4424") { Line = 1, Column = 9 },
+                    new Token(TokenType.FloatLiteral, "132.") { Line = 1, Column = 14 },
+                    new Token(TokenType.IntLiteral, "44") { Line = 1, Column = 17 },
+                    new Token(TokenType.Error, "Литерал числа с плавающей точкой слишком большой")
+                    {
+                        Line = 1, Column = 58,
+                    },
                 ]
             },
         };

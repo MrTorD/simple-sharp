@@ -14,6 +14,16 @@ public interface IAstVisitor
 
     void Visit(Block block);
 
+    void Visit(IfStatement statement);
+
+    void Visit(WhileStatement statement);
+
+    void Visit(ForStatement statement);
+
+    void Visit(BreakStatement statement);
+
+    void Visit(ContinueStatement statement);
+
     void Visit(ReturnStatement statement);
 
     void Visit(FunctionDeclaration declaration);
@@ -32,5 +42,7 @@ public interface IAstVisitor
 
     void Visit(VariableAccessExpression expression);
 
-    void Visit(UnaryMinusExpression expression);
+    void Visit(UnaryExpression expression);
+
+    void Visit(BuiltinFunctionDeclaration declaration);
 }

@@ -2,23 +2,17 @@ using Ast.Statements;
 
 namespace Ast.Declarations;
 
-public class FunctionDeclaration : Declaration
+public class FunctionDeclaration : AbstractFunctionDeclaration
 {
     public FunctionDeclaration(
         Type returnType,
         string name,
         IReadOnlyList<ParameterDeclaration> parameters,
         Block body)
-        : base(name)
+        : base(returnType, name, parameters)
     {
-        ReturnType = returnType;
-        Parameters = parameters;
         Body = body;
     }
-
-    public Type ReturnType { get; }
-
-    public IReadOnlyList<ParameterDeclaration> Parameters { get; }
 
     public Block Body { get; }
 

@@ -2,16 +2,13 @@ using Ast.Expressions;
 
 namespace Ast.Declarations;
 
-public class VariableDeclaration : Declaration
+public class VariableDeclaration : AbstractVariableDeclaration
 {
     public VariableDeclaration(Type type, string name, Expression value)
-        : base(name)
+        : base(type, name)
     {
-        Type = type;
         Value = value;
     }
-
-    public Type Type { get; }
 
     public Expression Value { get; }
 

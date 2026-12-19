@@ -1,13 +1,15 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
+using Ast;
+
 namespace VirtualMachine;
 
 public class VirtualMachine
 {
     private readonly List<Instruction> _instructions;
     private readonly IEnvironment _environment;
-    private readonly Stack<int> _values;
+    private readonly Stack<Value> _values;
     private VariablesTable? _variables;
     private readonly Stack<int> _returnStack;
     private int _instructionPointer;
@@ -53,33 +55,80 @@ public class VirtualMachine
             case InstructionType.Halt:
                 _instructionPointer = _instructions.Count;
                 break;
-            case InstructionType.Pop:
-                _values.TryPop(out int _);
+            case InstructionType.TryPop:
+                _values.TryPop(out Value _);
                 break;
             case InstructionType.Push:
-                _values.Push(instruction.Operand.AsInt());
+                _values.Push(instruction.Operand);
                 break;
             case InstructionType.Add:
-                ExecuteBinaryOp((left, right) => checked(left + right));
+                if (_values.Peek().IsInt())
+                {
+                    ExecuteBinaryOp((left, right) => checked(left + right));
+                }
+                else
+                {
+                    ExecuteBinaryOp((float left, float right) => left + right);
+                }
+
                 break;
             case InstructionType.Sub:
-                ExecuteBinaryOp((left, right) => checked(left - right));
+
+                if (_values.Peek().IsInt())
+                {
+                    ExecuteBinaryOp((left, right) => checked(left - right));
+                }
+                else
+                {
+                    ExecuteBinaryOp((float left, float right) => left - right);
+                }
+
                 break;
             case InstructionType.Mul:
-                ExecuteBinaryOp((left, right) => checked(left * right));
+                if (_values.Peek().IsInt())
+                {
+                    ExecuteBinaryOp((left, right) => checked(left * right));
+                }
+                else
+                {
+                    ExecuteBinaryOp((float left, float right) => left * right);
+                }
+
                 break;
             case InstructionType.Div:
-                ExecuteBinaryOp([SuppressMessage(
-                        "ReSharper",
-                        "RedundantOverflowCheckingContext",
-                        Justification = "Поведение в unchecked контексте является implementation-defined")]
-                    (left, right) => checked(left / right));
+                if (_values.Peek().IsInt())
+                {
+                    ExecuteBinaryOp([SuppressMessage(
+                            "ReSharper",
+                            "RedundantOverflowCheckingContext",
+                            Justification = "Поведение в unchecked контексте является implementation-defined")]
+                        (
+                            left,
+                            right) => checked(left / right));
+                }
+                else
+                {
+                    ExecuteBinaryOp((float left, float right) => left / right);
+                }
+
                 break;
             case InstructionType.Negate:
-                _values.Push(checked(-_values.Pop()));
+                if (_values.Peek().IsInt())
+                {
+                    _values.Push(new(checked(-_values.Pop().AsInt())));
+                }
+
                 break;
             case InstructionType.Abs:
-                _values.Push(Math.Abs(_values.Pop()));
+                if (_values.Peek().IsInt())
+                {
+                    ExecuteUnaryOp(Math.Abs);
+                }
+                else
+                {
+                    ExecuteUnaryOp((float value) => Math.Abs(value));
+                }
+
                 break;
             case InstructionType.Exponent:
                 ExecuteBinaryOp((left, right) => checked((int)Math.Pow(left, right)));
@@ -92,12 +141,8 @@ public class VirtualMachine
                     (left, right) => checked(left % right));
                 break;
             case InstructionType.ReadInt:
-                string? line = _environment.ReadLine();
-                if (line == null)
-                {
-                    throw new RuntimeException("Поток ввода пуст");
-                }
-
+            {
+                string line = ReadString();
                 if (!int.TryParse(
                         line,
                         NumberStyles.None | NumberStyles.AllowLeadingSign,
@@ -107,10 +152,36 @@ public class VirtualMachine
                     throw new RuntimeException($"Строка {line} не является допустимым целым числом");
                 }
 
-                _values.Push(result);
+                _values.Push(new(result));
                 break;
+            }
+
+            case InstructionType.ReadFloat:
+            {
+                string line = ReadString();
+                if (!float.TryParse(
+                        line,
+                        NumberStyles.None | NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+                        CultureInfo.InvariantCulture,
+                        out float result))
+                {
+                    throw new RuntimeException($"Строка {line} не является допустимым числом с плавающей точкой");
+                }
+
+                _values.Push(new(result));
+                break;
+            }
+
             case InstructionType.Write:
-                _environment.Write(_values.Pop());
+                if (_values.Peek().IsInt())
+                {
+                    _environment.Write(_values.Pop().AsInt());
+                }
+                else
+                {
+                    _environment.Write(_values.Pop().AsFloat());
+                }
+
                 break;
             case InstructionType.Call:
                 _returnStack.Push(_instructionPointer);
@@ -137,13 +208,129 @@ public class VirtualMachine
             case InstructionType.Duplicate:
                 _values.Push(_values.Peek());
                 break;
+            case InstructionType.Equal:
+                if (_values.Peek().IsInt())
+                {
+                    ExecuteBinaryOp((int left, int right) => left == right);
+                }
+                else
+                {
+                    // ReSharper disable once CompareOfFloatsByEqualityOperator
+                    ExecuteBinaryOp((float left, float right) => left == right);
+                }
+
+                break;
+            case InstructionType.Jump:
+                _instructionPointer = instruction.Operand.AsInt();
+                break;
+            case InstructionType.JumpIfFalse:
+                if (!_values.Pop().AsBool())
+                {
+                    _instructionPointer = instruction.Operand.AsInt();
+                }
+
+                break;
+            case InstructionType.Not:
+                ExecuteUnaryOp(operand => !operand);
+                break;
+            case InstructionType.LessThan:
+                if (_values.Peek().IsInt())
+                {
+                    ExecuteBinaryOp((int left, int right) => left < right);
+                }
+                else
+                {
+                    ExecuteBinaryOp((float left, float right) => left < right);
+                }
+
+                break;
+            case InstructionType.GreaterThan:
+                if (_values.Peek().IsInt())
+                {
+                    ExecuteBinaryOp((int left, int right) => left > right);
+                }
+                else
+                {
+                    ExecuteBinaryOp((float left, float right) => left > right);
+                }
+
+                break;
+            case InstructionType.ToInt:
+            {
+                int value = checked((int)_values.Pop().AsFloat());
+                _values.Push(new(value));
+                break;
+            }
+
+            case InstructionType.ToFloat:
+            {
+                float value = _values.Pop().AsInt();
+                _values.Push(new(value));
+                break;
+            }
         }
+    }
+
+    private string ReadString()
+    {
+        return _environment.ReadLine() ?? throw new RuntimeException("Поток ввода пуст");
+    }
+
+    private void ExecuteBinaryOp(Func<float, float, float> op)
+    {
+        Value right = _values.Pop();
+        Value left = _values.Pop();
+        Value result = new(op.Invoke(left.AsFloat(), right.AsFloat()));
+        if (float.IsInfinity(result.AsFloat()) || float.IsNaN(result.AsFloat()))
+        {
+            throw new RuntimeException("Невалидная операция с числом с плавающей точкой");
+        }
+
+        _values.Push(result);
     }
 
     private void ExecuteBinaryOp(Func<int, int, int> op)
     {
-        int right = _values.Pop();
-        int left = _values.Pop();
-        _values.Push(op.Invoke(left, right));
+        Value right = _values.Pop();
+        Value left = _values.Pop();
+        Value result = new(op.Invoke(left.AsInt(), right.AsInt()));
+        _values.Push(result);
+    }
+
+    private void ExecuteBinaryOp(Func<int, int, bool> op)
+    {
+        Value right = _values.Pop();
+        Value left = _values.Pop();
+        Value result = new(op.Invoke(left.AsInt(), right.AsInt()));
+        _values.Push(result);
+    }
+
+    private void ExecuteBinaryOp(Func<float, float, bool> op)
+    {
+        Value right = _values.Pop();
+        Value left = _values.Pop();
+        Value result = new(op.Invoke(left.AsFloat(), right.AsFloat()));
+        _values.Push(result);
+    }
+
+    private void ExecuteUnaryOp(Func<int, int> op)
+    {
+        Value operand = _values.Pop();
+        Value result = new(op.Invoke(operand.AsInt()));
+        _values.Push(result);
+    }
+
+    private void ExecuteUnaryOp(Func<float, float> op)
+    {
+        Value operand = _values.Pop();
+        Value result = new(op.Invoke(operand.AsFloat()));
+        _values.Push(result);
+    }
+
+    private void ExecuteUnaryOp(Func<bool, bool> op)
+    {
+        Value operand = _values.Pop();
+        Value result = new(op.Invoke(operand.AsBool()));
+        _values.Push(result);
     }
 }

@@ -1,4 +1,4 @@
-﻿using Interpreter.Tests;
+﻿using TestDoubles;
 
 namespace VirtualMachine.Tests;
 
@@ -183,11 +183,6 @@ public class VirtualMachineTests
                 new(InstructionType.Push, 1),
                 new(InstructionType.Push, 0),
                 new(InstructionType.DivWithRemainder),
-            ]
-        },
-        {
-            [], "", "Инструкция не содержит необходимого операнда", [
-                new(InstructionType.Push),
             ]
         },
         {

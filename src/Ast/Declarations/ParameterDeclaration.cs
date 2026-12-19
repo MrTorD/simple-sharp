@@ -1,13 +1,11 @@
 namespace Ast.Declarations;
 
-public class ParameterDeclaration : Declaration
+public class ParameterDeclaration : AbstractVariableDeclaration
 {
     public ParameterDeclaration(Type type, string name)
-        : base(name)
+        : base(type, name)
     {
     }
-
-    public Type Type { get; }
 
     public override void Accept(IAstVisitor visitor)
     {

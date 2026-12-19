@@ -1,11 +1,14 @@
 namespace Ast.Expressions;
 
-public class UnaryMinusExpression : Expression
+public class UnaryExpression : Expression
 {
-    public UnaryMinusExpression(Expression operand)
+    public UnaryExpression(UnaryOperation operation, Expression operand)
     {
+        Operation = operation;
         Operand = operand;
     }
+
+    public UnaryOperation Operation { get; }
 
     public Expression Operand { get; }
 

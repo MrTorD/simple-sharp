@@ -1,4 +1,6 @@
-﻿namespace VirtualMachine;
+﻿using Ast;
+
+namespace VirtualMachine;
 
 public record struct Instruction
 {
@@ -13,6 +15,12 @@ public record struct Instruction
         Operand = new(operand);
     }
 
+    public Instruction(InstructionType type, Value operand)
+    {
+        Type = type;
+        Operand = operand;
+    }
+
     public Instruction(InstructionType type, string operand)
     {
         Type = type;
@@ -21,5 +29,5 @@ public record struct Instruction
 
     public InstructionType Type { get; }
 
-    public InstructionOperand Operand { get; } = new();
+    public Value Operand { get; }
 }

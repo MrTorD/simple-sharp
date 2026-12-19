@@ -1,6 +1,8 @@
-﻿using CodeGen;
+﻿using Parser;
 
-using Parser;
+using Semantics;
+
+using TestDoubles;
 
 using VirtualMachine;
 
@@ -19,10 +21,10 @@ public class InterpreterTests
     }
 
     [Theory]
-    [MemberData(nameof(ProgramsWithSyntaxExceptions))]
     [MemberData(nameof(ProgramsWithLexicalExceptions))]
+    [MemberData(nameof(ProgramsWithSyntaxExceptions))]
+    [MemberData(nameof(ProgramsWithSemanticException))]
     [MemberData(nameof(ProgramsWithRuntimeExceptions))]
-    [MemberData(nameof(ProgramsWithGenerationException))]
     public void RunIllFormedProgram<T>(string code, List<string> input, T expectedException)
         where T : Exception
     {
@@ -36,114 +38,272 @@ public class InterpreterTests
     public static TheoryData<string, List<string>, string> WellFormedPrograms() => new()
     {
         { "void main() { }", [], "" },
-        { "void main() { ; {;{;;}} }", [], "" },
-        { "void main() { Write(5); }", [], "5" },
-        { "void main() { Write(1); Write(2); }", [], "12" },
-        { "void main() { Write(3 + -2); }", [], "1" },
-        { "void main() { Write(1 + 4 * 2 ^ 3); }", [], "33" },
-        { "void main() { Write( (8 / 2 / 2) ^ 3 ^ 2); }", [], "512" },
-        { "void main() { Write( (11 - -(4 % 3)) / 3 ); }", [], "4" },
-        { "void main() { Write(2 ^ -2); }", [], "0" },
-        { "void main() { Write(0 ^ 0); }", [], "1" },
-        { "int myFunc(int x) { return x * x; } void main() { Write(myFunc(5)); }", [], "25" },
-        { "void main() { int x = 7; Write(x - 1); Write(x); }", [], "67" },
-        { "void main() { int x = 2; int y = 4; x = y = 7; Write(x); Write(y);}", [], "77" },
-        { "void main() { int x = 2; int y = x = 4; Write(x); Write(y);}", [], "44" },
-        { "void main() { int x = 2; { int x = 1; Write(x); } Write(x);}", [], "12" },
-        { "void Foo(){ return; Write(4);} void main() { Foo(); }", [], "" },
-        { "void Foo(int Foo){; Write(Foo);} void main() { int Foo = 4; Foo(Foo); }", [], "4" },
+        { "void main() { WriteInt(5); }", [], "5" },
+        { "void main() { WriteInt(1); WriteInt(2); }", [], "12" },
+        { "void main() { WriteInt(3 + -2); }", [], "1" },
+        { "void main() { WriteInt(1 + 4 * 2 ^ 3); }", [], "33" },
+        { "void main() { WriteInt( (8 / 2 / 2) ^ 3 ^ 2); }", [], "512" },
+        { "void main() { WriteInt( (11 - -(4 % 3)) / 3 ); }", [], "4" },
+        { "void main() { WriteInt(2 ^ -2); }", [], "0" },
+        { "void main() { WriteInt(0 ^ 0); }", [], "1" },
+        { "int myFunc(int x) { return x * x; } void main() { WriteInt(myFunc(5)); }", [], "25" },
+        { "void main() { int x = 7; WriteInt(x - 1); WriteInt(x); }", [], "67" },
+        { "void main() { int x = 2; int y = 4; x = y = 7; WriteInt(x); WriteInt(y);}", [], "77" },
+        { "void main() { int x = 2; int y = x = 4; WriteInt(x); WriteInt(y);}", [], "44" },
+        { "void main() { int x = 2; { int x = 1; WriteInt(x); } WriteInt(x);}", [], "12" },
+        { "void Foo(){ return; WriteInt(4);} void main() { Foo(); }", [], "" },
+        { "void Foo(int Foo){ WriteInt(Foo);} void main() { int Foo = 4; Foo(Foo); }", [], "4" },
         {
             "int RectSquare(int x1, int y1, int x2, int y2) { return (x2 - x1) * (y2 - y1) ;}  " +
-            "void main() { Write(RectSquare(-2, -2, 2, 2)); }",
+            "void main() { WriteInt(RectSquare(-2, -2, 2, 2)); }",
             [], "16"
         },
         {
-            "int RectSquare(int x1, int y1, int x2, int y2) { return (x2 - x1) * (y2 - y1) ;}  " +
-            "void main() { Write(RectSquare(-2, -2, 2, 2)); }",
-            [], "16"
-        },
-        {
-            "int CircleSquare(int radius) { return radius * radius * 355/113; }  " +
-            "void main() { Write(CircleSquare(6)); }",
+            "int CircleSquare(int radius) { return radius * radius * 355/113; }" +
+            "void main() { WriteInt(CircleSquare(6)); }",
             [], "113"
         },
-        { "void main() { Write(ReadInt()); }", ["+60"], "60" },
-        { "void main() { Write(Abs(-2147483647)); Write(Abs(2)); }", [], "21474836472" },
+        { "void main() { WriteInt(ReadInt()); }", ["+60"], "60" },
+        { "void main() { WriteInt(AbsInt(-2147483647)); WriteInt(AbsInt(2)); }", [], "21474836472" },
+        { "void main() { float x = 5.; WriteFloat(x / 2.); }", [], "2.5" },
         {
-            "void Foo(int x) { Write(y); } " +
-            "void main() { int y = 4; Foo(2); } ",
-            [], new("4")
+            """
+            int Fibonacci(int n) 
+            {
+                int fib1 = 0;
+                int fib2 = 1;
+                for (int i = -1; i < n - 2; i = i + 1;)
+                {
+                    int fibSum = fib1 + fib2; 
+                    fib1 = fib2; 
+                    fib2 = fibSum;
+                }
+                return fib2;
+            }
+            void main() 
+            { WriteInt(Fibonacci(10)); }
+            """,
+            [], "55"
         },
-    };
+        {
+            """
+            void main()
+            {
+                WriteInt(Factorial(ReadInt()));
+            }
+            int Factorial(int num)
+            {
+                if (num <= 1)
+                    return 1;
+                else
+                    return num * Factorial(num - 1);
+            }
+            """,
+            ["10"], "3628800"
+        },
+        {
+            """
+            void main()
+            {
+                int x = 0;
+                while (x < 5)
+                {
+                    WriteInt(x);
+                    x = x + 1;
+                }
+            }
+            """,
+            [], "01234"
+        },
+        {
+            """
+            void main()
+            {
+                int x = 5;
+                while (true)
+                {
+                    for (int i = 0; i < 6; i = i + 1;)
+                    {
+                        if (i % 2 == 0) continue;
+                        WriteInt(i);
+                    }
 
-    public static TheoryData<string, List<string>, SyntaxException> ProgramsWithSyntaxExceptions() => new()
-    {
-        { "Write(5);", [], new("Строка 1, столбец 6: Ожидались лексемы: Void, Int, встречена: Identifier") },
-        {
-            "void main() { Write(5) }", [], new(
-                "Строка 1, столбец 25: " +
-                "Ожидались лексемы: Semicolon, встречена: CloseBrace")
-        },
-        { "void main() { Write(5);", [], new("Ожидались лексемы: CloseBrace, встречен конец файла") },
-        {
-            "void main() { 5 + 5; }", [], new(
-                "Строка 1, столбец 16: Ожидались лексемы: Identifier, встречена: IntLiteral")
+                    WriteInt(x);
+                    x = x - 1;
+                    if (x < 3) break;
+                }
+            }
+            """,
+            [], "135513541353"
         },
         {
-            "void main() { Write(1 ++ 1); }", [], new(
-                "Строка 1, столбец 25: Ожидались лексемы: IntLiteral, Identifier, OpenParenthesis, встречена: Plus")
+            """
+            void main()
+            {
+                for (int i = 0; i < 3 && !!Foo(i) || Bar(i); i = i + 1;)
+                {}
+            }
+            bool Bar(int x) { if (x < 5) WriteInt(9); return x < 5; }
+            bool Foo(int y) { if (y < 5) WriteInt(y); return y < 5; }
+            """,
+            [], "01299"
+        },
+        { "void main() { float x = ReadFloat(); WriteFloat(x); }", ["4.452"], "4.452" },
+        {
+            "void main() { Foo(4, 5); }" +
+            "void Foo(int x, int y) { WriteInt(x); WriteInt(y); }",
+            [], "45"
         },
         {
-            "void main() { } Write(5);", [], new(
-                "Строка 1, столбец 22: Ожидались лексемы: " +
-                "Void, Int, встречена: Identifier")
+            "void main() { float x = 4.; float y = 5.; if (Foo(x, y) && x <= y && Bar(y, x) && Func(x, y)) WriteInt(2); }" +
+            "bool Foo(float x, float y) { return x != y; }" +
+            "bool Bar(float x, float y) { return x >= y; }" +
+            "bool Func(float x, float y) { WriteInt(1); return y > x; } ",
+            [], "12"
+        },
+        {
+            "void main() { float x = ReadFloat(); int y = ToInt(x);" +
+            "WriteInt(y); WriteFloat(ToFloat(y)); }",
+            ["4.94"], "44"
         },
     };
 
     public static TheoryData<string, List<string>, LexicalException> ProgramsWithLexicalExceptions() => new()
     {
-        { "void main() { @ Write(1); }", [], new("Строка 1, столбец 15: Встретился неожиданный символ '@'") },
+        { "void main() { @ WriteInt(1); }", [], new("Строка 1, столбец 15: Встретился неожиданный символ '@'") },
         { "void main() { } @", [], new("Строка 1, столбец 17: Встретился неожиданный символ '@'") },
     };
 
-    public static TheoryData<string, List<string>, CodeGenerationException> ProgramsWithGenerationException() => new()
+    public static TheoryData<string, List<string>, SyntaxException> ProgramsWithSyntaxExceptions() => new()
     {
+        { "WriteInt(5);", [], new("Строка 1, столбец 9: Ожидались лексемы: Void, Int, встречена: Identifier") },
+        {
+            "void main() { WriteInt(5) }", [], new(
+                "Строка 1, столбец 28: " +
+                "Ожидались лексемы: Semicolon, встречена: CloseBrace")
+        },
+        { "void main() { WriteInt(5);", [], new("Ожидались лексемы: CloseBrace, встречен конец файла") },
+        {
+            "void main() { 5 + 5; }", [], new(
+                "Строка 1, столбец 16: Ожидались лексемы: Identifier, встречена: IntLiteral")
+        },
+        {
+            "void main() { WriteInt(1 ++ 1); }", [], new(
+                "Строка 1, столбец 28: Ожидались лексемы: IntLiteral, Identifier, OpenParenthesis, встречена: Plus")
+        },
+        {
+            "void main() { } WriteInt(5);", [], new(
+                "Строка 1, столбец 25: Ожидались лексемы: " +
+                "Void, Int, встречена: Identifier")
+        },
+    };
+
+    public static TheoryData<string, List<string>, SemanticException> ProgramsWithSemanticException() => new()
+    {
+        { "void main() { Foo(); }", [], new("Функция с именем Foo не объявлена") },
+        { "void Foo() {} void main() {} int Foo(int x) {} ", [], new("Функция с именем Foo уже объявлена") },
+        { "void main() { x = 4; }", [], new("Переменная с именем x не объявлена") },
+        { "void main() { int x = 4; int x = 2; }", [], new("Переменная с именем x уже объявлена") },
+        {
+            "void Foo() { WriteInt(x); } " +
+            "void main() { int x = 4; Foo(); }",
+            [], new("Переменная с именем x не объявлена")
+        },
+        {
+            "void Foo(int x) { WriteInt(x); }" +
+            "void main() { int x = 4; Foo(); }",
+            [], new("Количество аргументов в вызове функции должно соответствовать объявлению")
+        },
+        {
+            "int Foo(int x) { return; WriteInt(x); } " +
+            "void main() { Foo(5); }",
+            [], new("Отсутствует возвращаемое значение")
+        },
+        {
+            "void main() { WriteInt(Bar(10-4)); } " +
+            "int Bar(int x, int y) { return x - 2 * y;}",
+            [], new("Количество аргументов в вызове функции должно соответствовать объявлению")
+        },
+        {
+            "void main() { WriteFloat(Bar(10-4)); } " +
+            "int Bar(int x) { return x + 5; }",
+            [], new("В функции WriteFloat в качестве 1-го аргумента ожидался Float, получен Int")
+        },
+        {
+            "void main() {" +
+            "if (5 + 1) WriteInt(4); }",
+            [], new("Выражение в условии if должно иметь тип Bool, получен Int")
+        },
+        {
+            "void main() { while (Foo()) WriteInt(4); }" +
+            "float Foo() { return 4.;}",
+            [], new("Выражение в условии while должно иметь тип Bool, получен Float")
+        },
+        {
+            "void main() { for(int i = 0; Bar(); i = i + 1;){} }" +
+            " void Bar() {}",
+            [], new("Выражение в условии for должно иметь тип Bool, получен Void")
+        },
+        {
+            "void main() {" +
+            "bool flag = true + true; }",
+            [], new("Операнды арифметической операции должны иметь тип Float или Int, получен Bool")
+        },
+        {
+            "void main() { int x = 2 && 3; }", [], new(
+                "Операнды логической " +
+                "операции должны иметь тип Bool, получен Int")
+        },
+        { "void main() { float x = 2; }", [], new("Операнды операции присваивания должны иметь одинаковые типы") },
+        {
+            "int Foo() { if (5 > 4) return 5; }" +
+            "void main() {}",
+            [], new("Функция Foo должна возвращать значение на всех путях выполнения")
+        },
+        {
+            "int Foo() { break; }" +
+            "void main() { while(false) Foo(); }",
+            [], new("Инструкция break должна находиться в теле цикла")
+        },
+        {
+            "int Foo() { if (5 > 4) continue; }" +
+            "void main() {}",
+            [], new("Инструкция continue должна находиться в теле цикла")
+        },
         { "", [], new("Программа должна иметь точку входа") },
         { "void main() { Foo(5); }", [], new("Функция с именем Foo не объявлена") },
         { "int Foo() {return 4;} int Foo(int x){return x;}", [], new("Функция с именем Foo уже объявлена") },
-        { "void main() { int x=5; x = 5 = 6; }", [], new("Левым операндом присваивания должна быть переменная") },
-        { "int main() { Write(5); }", [], new("Программа должна иметь точку входа") },
+        { "void main() { int x=5; x = 5 = 6; }", [], new("Левый операнд присваивания должен быть переменной") },
+        { "int main() { WriteInt(5); }", [], new("Программа должна иметь точку входа") },
         { "void Foo() {main();} void main() {}", [], new("Вызов функции main недопустим") },
-        { "void Write() {} void main() {}", [], new("Функция с именем Write уже объявлена") },
+        { "void WriteInt() {} void main() {}", [], new("Функция с именем WriteInt уже объявлена") },
+        { "void main() { WriteFloat(4.0 % 2.0); }", [], new("Операция DivWithRemainder запрещена для типа Float") },
+        { "void main() { WriteFloat(4.0 ^ 2.0); }", [], new("Операция Exponent запрещена для типа Float") },
     };
 
     public static TheoryData<string, List<string>, RuntimeException> ProgramsWithRuntimeExceptions() => new()
     {
-        { "void main() { Write(2147483647 + 1); }", [], new("Переполнение целого числа") },
-        { "void main() { Write(-2147483647 - 2); }", [], new("Переполнение целого числа") },
-        { "void main() { Write(-(-2147483647 - 1)); }", [], new("Переполнение целого числа") },
-        { "void main() { Write(1000000 * 3000); }", [], new("Переполнение целого числа") },
-        { "void main() { Write(10 ^ 10); }", [], new("Переполнение целого числа") },
-        { "void main() { Write(5 / 0); }", [], new("Деление на 0") },
-        { "void main() { Write(0 ^ -2); }", [], new("Переполнение целого числа") },
+        { "void main() { WriteInt(2147483647 + 1); }", [], new("Переполнение целого числа") },
+        { "void main() { WriteInt(-2147483647 - 2); }", [], new("Переполнение целого числа") },
+        { "void main() { WriteInt(-(-2147483647 - 1)); }", [], new("Переполнение целого числа") },
+        { "void main() { WriteInt(1000000 * 3000); }", [], new("Переполнение целого числа") },
+        { "void main() { WriteInt(10 ^ 10); }", [], new("Переполнение целого числа") },
+        { "void main() { WriteInt(5 / 0); }", [], new("Деление на 0") },
+        { "void main() { WriteInt(0 ^ -2); }", [], new("Переполнение целого числа") },
+        { "void main() { WriteInt(ReadInt()); }", [], new("Поток ввода пуст") },
+        { "void main() { WriteInt(ReadInt()); }", ["60abc"], new("Строка 60abc не является допустимым целым числом") },
+        { "void main() { WriteInt(AbsInt(-2147483647 - 1)); }", [], new("Переполнение целого числа") },
+        { "void main() { ReadFloat(); }", [], new("Поток ввода пуст") },
         {
-            "void main() { int x = 4; { int y = x + 2; Write(x); }" +
-            " Write(x + y); }",
-            [], new("Переменная с именем y не найдена")
+            "void main() " +
+            "{ ReadFloat(); }",
+            ["4124a"], new("Строка 4124a не является допустимым числом с плавающей точкой")
         },
-        { "void main() { int x = 4; int x = 5; }", [], new("Переменная с именем x уже существует") },
-        { "void main() { Write(ReadInt()); }", [], new("Поток ввода пуст") },
-        { "void main() { Write(ReadInt()); }", ["60abc"], new("Строка 60abc не является допустимым целым числом") },
-        { "void main() { Write(Abs(-2147483647 - 1)); }", [], new("Переполнение целого числа") },
+        { "void main() { float a = 0. / 0.; }", [], new("Невалидная операция с числом с плавающей точкой") },
         {
-            "void Foo(int x) { Write(y); } " +
-            "void main() { int y = 4; Foo(2); Write(x); } ",
-            [], new("Переменная с именем x не найдена")
-        },
-        {
-            "void Foo() { int y=1; Write(x);} " +
-            "void main() { int x = 2; Foo(); Write(y); } ",
-            [], new("Переменная с именем y не найдена")
+            "void main() { float a = 999999999999999999999." +
+            " * 99999999999999999999.; }",
+            [], new("Невалидная операция с числом с плавающей точкой")
         },
     };
 }

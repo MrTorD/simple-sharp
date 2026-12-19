@@ -17,11 +17,6 @@ public class InstructionsBuilder
 
     public List<Instruction> Build()
     {
-        if (_entryPoint is null)
-        {
-            throw new CodeGenerationException("Программа должна иметь точку входа");
-        }
-
         List<int> addresses = CalculateBasicBlockAddresses();
         List<Instruction> instructions = [];
 
@@ -90,6 +85,6 @@ public class InstructionsBuilder
 
     private static bool IsJump(InstructionType type)
     {
-        return type is InstructionType.Call;
+        return type is InstructionType.Call or InstructionType.Jump or InstructionType.JumpIfFalse;
     }
 }
