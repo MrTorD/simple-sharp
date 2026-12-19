@@ -121,9 +121,5 @@ public abstract class AbstractPass : IAstVisitor
 
     public void Visit(BuiltinFunctionDeclaration declaration)
     {
-        foreach (ParameterDeclaration parameter in declaration.Parameters)
-        {
-            parameter.Accept(this);
-        }
     }
 }
