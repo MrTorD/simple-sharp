@@ -11,8 +11,11 @@ public class CodeGenerator : IAstVisitor
 {
     private readonly InstructionsBuilder _builder = new();
     private readonly Dictionary<string, BasicBlock> _functions = new();
-    private readonly Stack<BasicBlock> _loopBreakBlocks = new();
-    private readonly Stack<BasicBlock> _loopContinueBlocks = new();
+    private readonly Stack<(BasicBlock BreakBlock, BasicBlock ContinueBlock)> _loopBlocks = new();
+
+    private readonly Stack<int> _loopScopes = new();
+    private int _functionScopes;
+    private bool _isInLoop;
 
     public CodeGenerator()
     {
@@ -48,7 +51,7 @@ public class CodeGenerator : IAstVisitor
     public void Visit(FunctionDeclaration function)
     {
         _builder.InsertPoint = _functions[function.Name];
-        _builder.Append(new(InstructionType.PushTable));
+        PushScope();
 
         foreach (ParameterDeclaration parameter in function.Parameters.Reverse())
         {
@@ -57,7 +60,7 @@ public class CodeGenerator : IAstVisitor
 
         function.Body.Accept(this);
 
-        _builder.Append(new(InstructionType.PopTable));
+        PopScope();
         _builder.Append(new(InstructionType.Return));
     }
 
@@ -74,13 +77,14 @@ public class CodeGenerator : IAstVisitor
 
     public void Visit(Block block)
     {
-        _builder.Append(new(InstructionType.PushTable));
+        PushScope();
+
         foreach (Statement statement in block.Statements)
         {
             statement.Accept(this);
         }
 
-        _builder.Append(new(InstructionType.PopTable));
+        PopScope();
     }
 
     public void Visit(IfStatement statement)
@@ -105,10 +109,7 @@ public class CodeGenerator : IAstVisitor
 
     public void Visit(WhileStatement statement)
     {
-        BasicBlock loopBlock = _builder.CreateBasicBlock();
-        BasicBlock nextBlock = _builder.CreateBasicBlock();
-        _loopBreakBlocks.Push(nextBlock);
-        _loopContinueBlocks.Push(loopBlock);
+        (BasicBlock loopBlock, BasicBlock nextBlock) = InitLoop();
 
         _builder.Append(new(InstructionType.Jump, loopBlock.Id));
         _builder.InsertPoint = loopBlock;
@@ -117,20 +118,18 @@ public class CodeGenerator : IAstVisitor
         statement.Body.Accept(this);
         _builder.Append(new(InstructionType.Jump, loopBlock.Id));
 
-        _loopBreakBlocks.Pop();
-        _loopContinueBlocks.Pop();
-        _builder.InsertPoint = nextBlock;
+        LeaveLoop(nextBlock);
     }
 
     public void Visit(ForStatement statement)
     {
-        BasicBlock loopBlock = _builder.CreateBasicBlock();
-        BasicBlock nextBlock = _builder.CreateBasicBlock();
-        _loopBreakBlocks.Push(nextBlock);
-        _loopContinueBlocks.Push(loopBlock);
+        (BasicBlock loopBlock, BasicBlock nextBlock) = InitLoop();
 
-        _builder.Append(new(InstructionType.PushTable));
+        // Область видимости в которой создается итератор не считается loopScope, т.е., например, не будет уничтожена инструкцией continue
+        _isInLoop = false;
+        PushScope();
         statement.Iterator.Accept(this);
+        _isInLoop = true;
         _builder.Append(new(InstructionType.Jump, loopBlock.Id));
         _builder.InsertPoint = loopBlock;
         statement.Condition.Accept(this);
@@ -139,29 +138,28 @@ public class CodeGenerator : IAstVisitor
         statement.Body.Accept(this);
         _builder.Append(new(InstructionType.Jump, loopBlock.Id));
 
-        _loopBreakBlocks.Pop();
-        _loopContinueBlocks.Pop();
-        _builder.InsertPoint = nextBlock;
-        _builder.Append(new(InstructionType.PopTable));
+        LeaveLoop(nextBlock);
+
+        // Уничтожаем область видимости итератора сразу после выхода из цикла
+        PopScope();
     }
 
     public void Visit(BreakStatement statement)
     {
-        _builder.Append(new(InstructionType.PopTable));
-        _builder.Append(new(InstructionType.Jump, _loopBreakBlocks.Peek().Id));
+        _builder.Append(new(InstructionType.PopTable, _loopScopes.Peek()));
+        _builder.Append(new(InstructionType.Jump, _loopBlocks.Peek().BreakBlock.Id));
     }
 
     public void Visit(ContinueStatement statement)
     {
-        _builder.Append(new(InstructionType.PopTable));
-        _builder.Append(new(InstructionType.Jump, _loopContinueBlocks.Peek().Id));
+        _builder.Append(new(InstructionType.PopTable, _loopScopes.Peek()));
+        _builder.Append(new(InstructionType.Jump, _loopBlocks.Peek().ContinueBlock.Id));
     }
 
     public void Visit(ReturnStatement statement)
     {
         statement.Expression?.Accept(this);
-        _builder.Append(new(InstructionType.PopTable));
-        _builder.Append(new(InstructionType.PopTable));
+        _builder.Append(new(InstructionType.PopTable, _functionScopes));
         _builder.Append(new(InstructionType.Return));
     }
 
@@ -268,5 +266,46 @@ public class CodeGenerator : IAstVisitor
         _builder.Append(new(InstructionType.Push, new Value(circuitResult)));
         _builder.Append(new(InstructionType.Jump, nextBlock.Id));
         _builder.InsertPoint = nextBlock;
+    }
+
+    private (BasicBlock LoopBlock, BasicBlock NextBlock) InitLoop()
+    {
+        BasicBlock loopBlock = _builder.CreateBasicBlock();
+        BasicBlock nextBlock = _builder.CreateBasicBlock();
+        _loopBlocks.Push((BreakBlock: nextBlock, ContinueBlock: loopBlock));
+        _loopScopes.Push(0);
+        _isInLoop = true;
+
+        return (loopBlock, nextBlock);
+    }
+
+    private void LeaveLoop(BasicBlock nextBlock)
+    {
+        _isInLoop = false;
+        _loopScopes.Pop();
+        _loopBlocks.Pop();
+        _builder.InsertPoint = nextBlock;
+    }
+
+    private void PushScope()
+    {
+        _functionScopes++;
+        if (_isInLoop)
+        {
+            _loopScopes.Push(_loopScopes.Pop() + 1);
+        }
+
+        _builder.Append(new(InstructionType.PushTable));
+    }
+
+    private void PopScope()
+    {
+        _functionScopes--;
+        if (_isInLoop)
+        {
+            _loopScopes.Push(_loopScopes.Pop() - 1);
+        }
+
+        _builder.Append(new(InstructionType.PopTable, 1));
     }
 }

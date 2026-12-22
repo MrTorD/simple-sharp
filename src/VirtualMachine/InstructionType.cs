@@ -103,7 +103,7 @@ namespace VirtualMachine
         PushTable,
 
         /// <summary>
-        /// Убирает текущую таблицу переменных
+        /// Убирает столько таблиц переменных, сколько указано в операнде
         /// </summary>
         PopTable,
 

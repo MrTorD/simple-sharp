@@ -78,6 +78,12 @@ public class CheckContextSensitiveRules : AbstractPass
         {
             throw new SemanticException("Отсутствует возвращаемое значение");
         }
+
+        if (_currentFunction!.ReturnType == Type.Void && statement.Expression != null)
+        {
+            throw new SemanticException(
+                $"Инструкция Return в функции с типом {Type.Void} не должна иметь какого-либо выражения");
+        }
     }
 
     private static bool IsAlwaysReturns(Statement statement)
@@ -86,8 +92,8 @@ public class CheckContextSensitiveRules : AbstractPass
         {
             ReturnStatement => true,
             Block block => block.Statements.Any(IsAlwaysReturns),
-            IfStatement { ElseBranch: not null } ifElse =>
-                IsAlwaysReturns(ifElse.ThenBranch) && IsAlwaysReturns(ifElse.ElseBranch),
+            IfStatement { ElseBranch: not null } ifStatement =>
+                IsAlwaysReturns(ifStatement.ThenBranch) && IsAlwaysReturns(ifStatement.ElseBranch),
             _ => false,
         };
     }
