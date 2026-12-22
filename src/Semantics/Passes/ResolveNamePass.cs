@@ -75,6 +75,13 @@ public class ResolveNamePass : AbstractPass
         _variables = _variables.Parent!;
     }
 
+    public override void Visit(ForStatement statement)
+    {
+        _variables = new(_variables);
+        base.Visit(statement);
+        _variables = _variables.Parent!;
+    }
+
     public override void Visit(VariableDeclaration declaration)
     {
         base.Visit(declaration);

@@ -115,7 +115,11 @@ public class VirtualMachine
             case InstructionType.Negate:
                 if (_values.Peek().IsInt())
                 {
-                    _values.Push(new(checked(-_values.Pop().AsInt())));
+                    ExecuteUnaryOp(value => checked(-value));
+                }
+                else
+                {
+                    ExecuteUnaryOp((float value) => -value);
                 }
 
                 break;
@@ -186,7 +190,11 @@ public class VirtualMachine
                 _variables = new VariablesTable(_variables);
                 break;
             case InstructionType.PopTable:
-                _variables = _variables?.Parent;
+                for (int i = 0; i < instruction.Operand.AsInt(); i++)
+                {
+                    _variables = _variables?.Parent;
+                }
+
                 break;
             case InstructionType.DefineVar:
                 _variables!.DefineVariable(instruction.Operand.AsString(), _values.Pop());
@@ -309,6 +317,13 @@ public class VirtualMachine
     {
         Value operand = _values.Pop();
         Value result = new(op.Invoke(operand.AsInt()));
+        _values.Push(result);
+    }
+
+    private void ExecuteUnaryOp(Func<float, float> op)
+    {
+        Value operand = _values.Pop();
+        Value result = new(op.Invoke(operand.AsFloat()));
         _values.Push(result);
     }
 

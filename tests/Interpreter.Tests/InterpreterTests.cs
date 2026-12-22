@@ -37,6 +37,24 @@ public class InterpreterTests
 
     public static TheoryData<string, List<string>, string> WellFormedPrograms() => new()
     {
+        {
+            """
+            void main()
+            {
+                int b = 4;
+                while(b > 3)
+                {
+                    int b = 2;
+                    {
+                        int c = 4;
+                        { { { break; } } }
+                    }
+                }
+                WriteInt(b);
+            }
+            """,
+            [], "4"
+        },
         { "void main() { }", [], "" },
         { "void main() { WriteInt(5); }", [], "5" },
         { "void main() { WriteInt(1); WriteInt(2); }", [], "12" },
@@ -71,7 +89,7 @@ public class InterpreterTests
         },
         { "void main() { WriteInt(ReadInt()); }", ["+60"], "60" },
         { "void main() { WriteInt(AbsInt(-2147483647)); WriteInt(AbsInt(2)); }", [], "21474836472" },
-        { "void main() { float x = 5.; WriteFloat(x / 2.); }", [], "2.5" },
+        { "void main() { float x = -5.; WriteFloat(x / 2.); }", [], "-2.5" },
         {
             "void main() { WriteInt(Foo(4)); WriteInt(Foo(-2)); }" +
             "int Foo(int x) { if (x > 0) return x; else return 2 * x; }",
@@ -135,7 +153,7 @@ public class InterpreterTests
                 {
                     for (int i = 0; i < 6; i = i + 1;)
                     {
-                        if (i % 2 == 0) continue;
+                        if (i % 2 == 0) { { continue; } }
                         WriteInt(i);
                     }
 
@@ -146,6 +164,29 @@ public class InterpreterTests
             }
             """,
             [], "135513541353"
+        },
+        {
+            """
+            void main()
+            {
+                int a = 7;
+                int x = 0;
+                while(x < 5)
+                {
+                    x = x + 1;
+                    int a = 4;
+                    {{ int a = 2;
+                    {
+                        for (int i = 2; i < 4; i = i + 1;)
+                        { break; }
+                        break;
+                    }
+                    }}
+                }
+                WriteInt(a);
+            }
+            """,
+            [], "7"
         },
         {
             """
@@ -284,6 +325,36 @@ public class InterpreterTests
             "void main() { Foo();} " +
             "int Foo() { return 4.; }",
             [], new("Тип возвращаемого значения функции не соответствует типу выражения")
+        },
+        {
+            "void main() { return Foo(); } " +
+            "void Foo() { WriteInt(4); }",
+            [], new("Инструкция Return в функции с типом Void не должна иметь какого-либо выражения")
+        },
+        {
+            "void main() { for (int i = 0; i < 10; i = i + 1;) " +
+            "{ if (i % 2 == 0) {{ continue; }} } WriteInt(i); }",
+            [], new("Переменная с именем i не объявлена")
+        },
+        {
+            """
+            void main()
+            {   
+                while(true)
+                {
+                    int a = 4;
+                    {{ int a = 2;
+                    {
+                        for (int i = 2; i < 4; i = i + 1;)
+                        { break; }
+                        { break; }
+                    }
+                    }}
+                }
+                WriteInt(a);
+            }
+            """,
+            [], new("Переменная с именем a не объявлена")
         },
         { "", [], new("Программа должна иметь точку входа") },
         { "void main() { Foo(5); }", [], new("Функция с именем Foo не объявлена") },

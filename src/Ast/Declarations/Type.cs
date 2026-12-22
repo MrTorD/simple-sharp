@@ -3,7 +3,7 @@ namespace Ast.Declarations;
 public enum Type
 {
     /// <summary>
-    /// Отсутстие значения
+    /// Отсутствие значения
     /// </summary>
     Void,
 

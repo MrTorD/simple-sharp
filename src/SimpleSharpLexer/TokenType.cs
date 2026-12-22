@@ -56,7 +56,7 @@ public enum TokenType
     Void,
 
     /// <summary>
-    /// Ключевове слово if
+    /// Ключевое слово if
     /// </summary>
     If,
 

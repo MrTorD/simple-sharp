@@ -113,7 +113,7 @@ public class VirtualMachineTests
                 new(InstructionType.DefineVar, "x"),
                 new(InstructionType.LoadVar, "x"),
                 new(InstructionType.Write),
-                new(InstructionType.PopTable),
+                new(InstructionType.PopTable, 1),
                 new(InstructionType.LoadVar, "x"),
                 new(InstructionType.Write),
             ]

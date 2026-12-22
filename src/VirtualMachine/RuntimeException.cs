@@ -14,4 +14,3 @@ public class RuntimeException : Exception
     {
     }
 }
-#pragma warning restore RCS1194
