@@ -16,6 +16,11 @@ public class ConsoleEnvironment : IEnvironment
         Console.Write(value.ToString("R", CultureInfo.InvariantCulture));
     }
 
+    public void Write(string value)
+    {
+        Console.Write(value);
+    }
+
     public string? ReadLine()
     {
         return Console.ReadLine();

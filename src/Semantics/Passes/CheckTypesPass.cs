@@ -47,15 +47,7 @@ public class CheckTypesPass : AbstractPass
     {
         base.Visit(expression);
 
-        BinaryOperation op = expression.Operation;
-        List<Type> expectedOperandTypes = expression.Operation switch
-        {
-            _ when OperationsUtils.IsLogicalOperation(op) => [Type.Bool],
-            _ when OperationsUtils.IsRelationalOperation(op) => [Type.Float, Type.Int],
-            _ when OperationsUtils.IsArithmeticOperation(op) && OperationsUtils.IsLegalFloatOperation(op) =>
-                [Type.Float, Type.Int],
-            _ => [Type.Int],
-        };
+        List<Type> expectedOperandTypes = OperationsUtils.GetTypesBasedOnBinaryOperation(expression.Operation);
 
         CheckOperandTypes(expression.Operation, expression.Left.Type, expectedOperandTypes);
     }

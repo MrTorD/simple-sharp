@@ -3,6 +3,8 @@ using System.Globalization;
 
 using Ast;
 
+using Type = Ast.Declarations.Type;
+
 namespace VirtualMachine;
 
 public class VirtualMachine
@@ -64,7 +66,11 @@ public class VirtualMachine
             case InstructionType.Add:
                 if (_values.Peek().IsInt())
                 {
-                    ExecuteBinaryOp((left, right) => checked(left + right));
+                    ExecuteBinaryOp((int left, int right) => checked(left + right));
+                }
+                else if (_values.Peek().IsString())
+                {
+                    ExecuteBinaryOp((string left, string right) => left + right);
                 }
                 else
                 {
@@ -73,10 +79,9 @@ public class VirtualMachine
 
                 break;
             case InstructionType.Sub:
-
                 if (_values.Peek().IsInt())
                 {
-                    ExecuteBinaryOp((left, right) => checked(left - right));
+                    ExecuteBinaryOp((int left, int right) => checked(left - right));
                 }
                 else
                 {
@@ -87,7 +92,7 @@ public class VirtualMachine
             case InstructionType.Mul:
                 if (_values.Peek().IsInt())
                 {
-                    ExecuteBinaryOp((left, right) => checked(left * right));
+                    ExecuteBinaryOp((int left, int right) => checked(left * right));
                 }
                 else
                 {
@@ -102,9 +107,7 @@ public class VirtualMachine
                             "ReSharper",
                             "RedundantOverflowCheckingContext",
                             Justification = "Поведение в unchecked контексте является implementation-defined")]
-                        (
-                            left,
-                            right) => checked(left / right));
+                        (int left, int right) => checked(left / right));
                 }
                 else
                 {
@@ -127,14 +130,14 @@ public class VirtualMachine
                 ExecuteUnaryOp(Math.Abs);
                 break;
             case InstructionType.Exponent:
-                ExecuteBinaryOp((left, right) => checked((int)Math.Pow(left, right)));
+                ExecuteBinaryOp((int left, int right) => checked((int)Math.Pow(left, right)));
                 break;
             case InstructionType.DivWithRemainder:
                 ExecuteBinaryOp([SuppressMessage(
                         "ReSharper",
                         "RedundantOverflowCheckingContext",
                         Justification = "Поведение в unchecked контексте является implementation-defined")]
-                    (left, right) => checked(left % right));
+                    (int left, int right) => checked(left % right));
                 break;
             case InstructionType.ReadInt:
             {
@@ -173,9 +176,21 @@ public class VirtualMachine
                 {
                     _environment.Write(_values.Pop().AsInt());
                 }
-                else
+                else if (_values.Peek().IsFloat())
                 {
                     _environment.Write(_values.Pop().AsFloat());
+                }
+                else if (_values.Peek().IsString())
+                {
+                    _environment.Write(_values.Pop().AsString());
+                }
+                else if (_values.Peek().IsChar())
+                {
+                    _environment.Write(_values.Pop().AsChar().ToString());
+                }
+                else
+                {
+                    _environment.Write(_values.Pop().AsBool() ? "true" : "false");
                 }
 
                 break;
@@ -213,6 +228,14 @@ public class VirtualMachine
                 {
                     ExecuteBinaryOp((int left, int right) => left == right);
                 }
+                else if (_values.Peek().IsChar())
+                {
+                    ExecuteBinaryOp((char left, char right) => left == right);
+                }
+                else if (_values.Peek().IsString())
+                {
+                    ExecuteBinaryOp((string left, string right) => left == right);
+                }
                 else
                 {
                     // ReSharper disable once CompareOfFloatsByEqualityOperator
@@ -238,6 +261,14 @@ public class VirtualMachine
                 {
                     ExecuteBinaryOp((int left, int right) => left < right);
                 }
+                else if (_values.Peek().IsChar())
+                {
+                    ExecuteBinaryOp((char left, char right) => left < right);
+                }
+                else if (_values.Peek().IsString())
+                {
+                    ExecuteBinaryOp((left, right) => string.CompareOrdinal(left, right) < 0);
+                }
                 else
                 {
                     ExecuteBinaryOp((float left, float right) => left < right);
@@ -248,6 +279,14 @@ public class VirtualMachine
                 if (_values.Peek().IsInt())
                 {
                     ExecuteBinaryOp((int left, int right) => left > right);
+                }
+                else if (_values.Peek().IsChar())
+                {
+                    ExecuteBinaryOp((char left, char right) => left > right);
+                }
+                else if (_values.Peek().IsString())
+                {
+                    ExecuteBinaryOp((left, right) => string.CompareOrdinal(left, right) > 0);
                 }
                 else
                 {
@@ -268,12 +307,240 @@ public class VirtualMachine
                 _values.Push(new(value));
                 break;
             }
+
+            case InstructionType.CreateFilledArray:
+            {
+                int count = instruction.Operand.AsInt();
+                Value[] elements = new Value[count];
+                for (int i = count - 1; i >= 0; i--)
+                {
+                    elements[i] = _values.Pop();
+                }
+
+                if (count == 0)
+                {
+                    throw new RuntimeException("Пустой литерал массива не позволяет определить тип элементов");
+                }
+
+                Type elementType = elements[0].ValueType;
+                _values.Push(new(new ArrayValue(elementType, elements)));
+                break;
+            }
+
+            case InstructionType.CreateEmptyArray:
+            {
+                int length = _values.Pop().AsInt();
+                Type elementType = (Type)instruction.Operand.AsInt();
+                if (length < 0)
+                {
+                    throw new RuntimeException("Длина массива не может быть отрицательной");
+                }
+
+                _values.Push(new(new ArrayValue(elementType, length)));
+                break;
+            }
+
+            case InstructionType.LoadElement:
+            {
+                int index = _values.Pop().AsInt();
+                Value target = _values.Pop();
+                if (target.IsString())
+                {
+                    string str = target.AsString();
+                    CheckIndex(index, str.Length, "строки");
+                    _values.Push(new(str[index]));
+                }
+                else if (target.IsArray())
+                {
+                    ArrayValue array = target.AsArray();
+                    CheckIndex(index, array.Length, "массива");
+                    _values.Push(array[index]);
+                }
+                else
+                {
+                    throw new RuntimeException("Доступ по индексу возможен только для массива или строки");
+                }
+
+                break;
+            }
+
+            case InstructionType.StoreElement:
+            {
+                int index = _values.Pop().AsInt();
+                Value target = _values.Pop();
+                Value value = _values.Pop();
+                if (!target.IsArray())
+                {
+                    throw new RuntimeException("Запись по индексу возможна только для массива");
+                }
+
+                ArrayValue array = target.AsArray();
+                CheckIndex(index, array.Length, "массива");
+                array[index] = value;
+                break;
+            }
+
+            case InstructionType.Length:
+            {
+                Value target = _values.Pop();
+                if (target.IsString())
+                {
+                    _values.Push(new(target.AsString().Length));
+                }
+                else if (target.IsArray())
+                {
+                    _values.Push(new(target.AsArray().Length));
+                }
+                else
+                {
+                    throw new RuntimeException("Свойство Length доступно только для массива или строки");
+                }
+
+                break;
+            }
+
+            case InstructionType.ReadString:
+            {
+                string line = ReadString();
+                _values.Push(new(line));
+                break;
+            }
+
+            case InstructionType.StringToInt:
+            {
+                string line = _values.Pop().AsString();
+                if (!int.TryParse(
+                        line,
+                        NumberStyles.None | NumberStyles.AllowLeadingSign,
+                        CultureInfo.InvariantCulture,
+                        out int result))
+                {
+                    throw new RuntimeException($"Строка {line} не является допустимым целым числом");
+                }
+
+                _values.Push(new(result));
+                break;
+            }
+
+            case InstructionType.StringToFloat:
+            {
+                string line = _values.Pop().AsString();
+                if (!float.TryParse(
+                        line,
+                        NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign | NumberStyles.AllowExponent,
+                        CultureInfo.InvariantCulture,
+                        out float result) || !float.IsFinite(result))
+                {
+                    throw new RuntimeException($"Строка {line} не является допустимым числом с плавающей точкой");
+                }
+
+                _values.Push(new(result));
+                break;
+            }
+
+            case InstructionType.IntToString:
+                _values.Push(new(_values.Pop().AsInt().ToString(CultureInfo.InvariantCulture)));
+                break;
+
+            case InstructionType.FloatToString:
+                _values.Push(new(_values.Pop().AsFloat().ToString("R", CultureInfo.InvariantCulture)));
+                break;
+
+            case InstructionType.CharToString:
+                _values.Push(new(_values.Pop().AsChar().ToString()));
+                break;
+
+            case InstructionType.StringToChar:
+            {
+                string value = _values.Pop().AsString();
+                if (value.Length != 1)
+                {
+                    throw new RuntimeException($"Строка {value} содержит более одного символа");
+                }
+
+                _values.Push(new(value[0]));
+                break;
+            }
+
+            case InstructionType.Substring:
+            {
+                int length = _values.Pop().AsInt();
+                int start = _values.Pop().AsInt();
+                string value = _values.Pop().AsString();
+                if (start < 0 || length < 0 || start > value.Length - length)
+                {
+                    throw new RuntimeException("Недопустимые границы подстроки");
+                }
+
+                _values.Push(new(value.Substring(start, length)));
+                break;
+            }
+
+            case InstructionType.StringToCharArray:
+            {
+                string value = _values.Pop().AsString();
+                Value[] elements = new Value[value.Length];
+                for (int i = 0; i < value.Length; i++)
+                {
+                    elements[i] = new(value[i]);
+                }
+
+                _values.Push(new(new ArrayValue(Type.Char, elements)));
+                break;
+            }
+
+            case InstructionType.CharArrayToString:
+            {
+                ArrayValue array = _values.Pop().AsArray();
+                if (array.ElementType != Type.Char)
+                {
+                    throw new RuntimeException("Ожидался массив символов");
+                }
+
+                char[] chars = new char[array.Length];
+                for (int i = 0; i < array.Length; i++)
+                {
+                    chars[i] = array[i].AsChar();
+                }
+
+                _values.Push(new(new string(chars)));
+                break;
+            }
         }
     }
 
     private string ReadString()
     {
         return _environment.ReadLine() ?? throw new RuntimeException("Поток ввода пуст");
+    }
+
+    private static void CheckIndex(int index, int length, string targetName)
+    {
+        if (index < 0 || index >= length)
+        {
+            throw new RuntimeException($"Индекс {index} выходит за границы {targetName} длины {length}");
+        }
+    }
+
+    private void ExecuteBinaryOp(Func<string, string, string> op)
+    {
+        Value right = _values.Pop();
+        Value left = _values.Pop();
+        _values.Push(new(op.Invoke(left.AsString(), right.AsString())));
+    }
+
+    private void ExecuteBinaryOp(Func<string, string, bool> op)
+    {
+        Value right = _values.Pop();
+        Value left = _values.Pop();
+        _values.Push(new(op.Invoke(left.AsString(), right.AsString())));
+    }
+
+    private void ExecuteBinaryOp(Func<char, char, bool> op)
+    {
+        Value right = _values.Pop();
+        Value left = _values.Pop();
+        _values.Push(new(op.Invoke(left.AsChar(), right.AsChar())));
     }
 
     private void ExecuteBinaryOp(Func<float, float, float> op)

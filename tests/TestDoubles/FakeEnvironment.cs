@@ -28,6 +28,11 @@ public class FakeEnvironment : IEnvironment
         _output.Append(s);
     }
 
+    public void Write(string value)
+    {
+        _output.Append(value);
+    }
+
     public string? ReadLine()
     {
         return _input.TryDequeue(out string? value) ? value : null;

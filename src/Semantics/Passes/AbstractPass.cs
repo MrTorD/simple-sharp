@@ -118,4 +118,28 @@ public abstract class AbstractPass : IAstVisitor
     {
         expression.Operand.Accept(this);
     }
+
+    public virtual void Visit(ArrayLiteralExpression expression)
+    {
+        foreach (Expression element in expression.Elements)
+        {
+            element.Accept(this);
+        }
+    }
+
+    public virtual void Visit(NewArrayExpression expression)
+    {
+        expression.Size.Accept(this);
+    }
+
+    public virtual void Visit(IndexExpression expression)
+    {
+        expression.Target.Accept(this);
+        expression.Index.Accept(this);
+    }
+
+    public virtual void Visit(LengthExpression expression)
+    {
+        expression.Target.Accept(this);
+    }
 }

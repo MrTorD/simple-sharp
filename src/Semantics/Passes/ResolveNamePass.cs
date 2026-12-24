@@ -98,12 +98,18 @@ public class ResolveNamePass : AbstractPass
     {
         base.Visit(expression);
 
-        if (expression.Left is not VariableAccessExpression access)
+        if (expression.Left is VariableAccessExpression access)
         {
-            throw new SemanticException("Левый операнд присваивания должен быть переменной");
+            expression.Variable = access.Variable;
+            return;
         }
 
-        expression.Variable = access.Variable;
+        if (expression.Left is IndexExpression { Target: VariableAccessExpression })
+        {
+            return;
+        }
+
+        throw new SemanticException("Левый операнд присваивания должен быть переменной");
     }
 
     public override void Visit(VariableAccessExpression expression)

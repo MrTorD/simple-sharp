@@ -43,4 +43,12 @@ public interface IAstVisitor
     void Visit(VariableAccessExpression expression);
 
     void Visit(UnaryExpression expression);
+
+    void Visit(ArrayLiteralExpression expression);
+
+    void Visit(NewArrayExpression expression);
+
+    void Visit(IndexExpression expression);
+
+    void Visit(LengthExpression expression);
 }

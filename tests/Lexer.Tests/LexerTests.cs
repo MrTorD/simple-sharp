@@ -1,4 +1,4 @@
-﻿using SimpleSharpLexer;
+using SimpleSharpLexer;
 
 namespace Lexer.Tests;
 
@@ -44,6 +44,11 @@ public class LexerTests
                 "true false ", [
                     new Token(TokenType.True) { Line = 1, Column = 5 },
                     new Token(TokenType.False) { Line = 1, Column = 11 },
+                ]
+            },
+            {
+                "new ", [
+                    new Token(TokenType.New) { Line = 1, Column = 4 },
                 ]
             },
             {
