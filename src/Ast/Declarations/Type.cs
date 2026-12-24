@@ -21,4 +21,39 @@ public enum Type
     /// Значение логического типа
     /// </summary>
     Bool,
+
+    /// <summary>
+    /// Символ
+    /// </summary>
+    Char,
+
+    /// <summary>
+    /// Неизменяемая строка
+    /// </summary>
+    String,
+
+    /// <summary>
+    /// Массив целых чисел
+    /// </summary>
+    ArrayInt,
+
+    /// <summary>
+    /// Массив чисел с плавающей точкой
+    /// </summary>
+    ArrayFloat,
+
+    /// <summary>
+    /// Массив логических значений
+    /// </summary>
+    ArrayBool,
+
+    /// <summary>
+    /// Массив символов
+    /// </summary>
+    ArrayChar,
+
+    /// <summary>
+    /// Массив строк
+    /// </summary>
+    ArrayString,
 }

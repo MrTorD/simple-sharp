@@ -1,10 +1,23 @@
+using Type = Ast.Declarations.Type;
+
 namespace Ast.Expressions;
 
 public static class OperationsUtils
 {
-    public static bool IsLogicalOperation(BinaryOperation operation)
+    public static List<Type> GetTypesBasedOnBinaryOperation(BinaryOperation operation)
     {
-        return operation is BinaryOperation.And or BinaryOperation.Or;
+        return operation switch
+        {
+            BinaryOperation.And or BinaryOperation.Or => [Type.Bool],
+            BinaryOperation.Equal or BinaryOperation.NotEqual
+                or BinaryOperation.LessThan or BinaryOperation.GreaterThan
+                or BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThanOrEqual =>
+                [Type.Float, Type.Int, Type.Char, Type.String],
+            BinaryOperation.Add => [Type.Float, Type.Int, Type.String],
+            BinaryOperation.Sub or BinaryOperation.Multiply or BinaryOperation.Divide =>
+                [Type.Float, Type.Int],
+            _ => [Type.Int],
+        };
     }
 
     public static bool IsRelationalOperation(BinaryOperation operation)
@@ -12,17 +25,5 @@ public static class OperationsUtils
         return operation is BinaryOperation.Equal
             or BinaryOperation.NotEqual or BinaryOperation.LessThan or BinaryOperation.LessThanOrEqual
             or BinaryOperation.GreaterThan or BinaryOperation.GreaterThanOrEqual;
-    }
-
-    public static bool IsArithmeticOperation(BinaryOperation operation)
-    {
-        return operation is BinaryOperation.Add or BinaryOperation.Sub or BinaryOperation.Multiply
-            or BinaryOperation.Divide or BinaryOperation.Exponent or BinaryOperation.DivWithRemainder;
-    }
-
-    public static bool IsLegalFloatOperation(BinaryOperation operation)
-    {
-        return operation is BinaryOperation.Add or BinaryOperation.Sub or BinaryOperation.Multiply
-            or BinaryOperation.Divide;
     }
 }

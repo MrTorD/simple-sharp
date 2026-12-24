@@ -52,7 +52,7 @@ public class Parser
 
     /// <summary>
     /// function_declaration = return_type, identifier, "(", [ parameters_list ], ")", block ;
-    /// /// </summary>
+    /// </summary>
     private FunctionDeclaration ParseFunctionDeclaration()
     {
         Type returnType = ParseReturnType();
@@ -71,22 +71,12 @@ public class Parser
     }
 
     /// <summary>
-    /// return_type = "int" | "float" | "bool"  | "void" ;
+    /// return_type = "int" | "float" | "bool" | "char" | "string" |
+    /// "int array" | "float array" | "bool array" | "char array" | "string array" | "void" ;
     /// </summary>
     private Type ParseReturnType()
     {
-        Token token = PeekNextToken();
-        Type type = token.Type switch
-        {
-            TokenType.Void => Type.Void,
-            TokenType.Int => Type.Int,
-            TokenType.Float => Type.Float,
-            TokenType.Bool => Type.Bool,
-            _ => throw new SyntaxException(GetUnexpectedLexemeMessage([TokenType.Void, TokenType.Int], token)),
-        };
-        _tokens.Dequeue();
-
-        return type;
+        return ParseType(allowVoid: true);
     }
 
     private string ParseIdentifier()
@@ -149,7 +139,8 @@ public class Parser
     {
         return PeekNextToken().Type switch
         {
-            TokenType.Int or TokenType.Float or TokenType.Bool => ParseDeclarationStatement(),
+            TokenType.Int or TokenType.Float or TokenType.Bool or TokenType.Char or TokenType.String =>
+                ParseDeclarationStatement(),
             _ => ParseEmbeddedStatement(),
         };
     }
@@ -169,23 +160,65 @@ public class Parser
     }
 
     /// <summary>
-    /// variable_type = "int" | "float" | "bool" ;
+    /// variable_type = "int" | "float" | "bool" | "char" | "string" |
+    /// "int array" | "float array" | "bool array" | "char array" | "string array" ;
     /// </summary>
     private Type ParseVariableType()
     {
-        Token token = PeekNextToken();
-        Type type = token.Type switch
+        return ParseType(allowVoid: false);
+    }
+
+    /// <summary>
+    /// type = "int" | "float" | "bool" | "char" | "string" |
+    /// "int array" | "float array" | "bool array" | "char array" | "string array" | "void" ;
+    /// </summary>
+    private Type ParseType(bool allowVoid)
+    {
+        Type type = ParseBaseType(allowVoid);
+        if (_tokens.TryPeek(out Token next) && next.Type == TokenType.OpenBracket)
         {
+            if (type == Type.Void)
+            {
+                throw new SyntaxException(
+                    $"Строка {next.Line}, столбец {next.Column}: Массив не может иметь тип void");
+            }
+
+            _tokens.Dequeue();
+            Match(TokenType.CloseBracket);
+            type = type.GetArrayType();
+        }
+
+        return type;
+    }
+
+    /// <summary>
+    /// scalar_type = "int" | "float" | "bool" | "char" | "string" | "void" ;
+    /// </summary>
+    private Type ParseBaseType(bool allowVoid)
+    {
+        Token token = PeekNextToken();
+        Type? type = token.Type switch
+        {
+            TokenType.Void when allowVoid => Type.Void,
             TokenType.Int => Type.Int,
-            TokenType.Bool => Type.Bool,
             TokenType.Float => Type.Float,
-            _ => throw new SyntaxException(
-                GetUnexpectedLexemeMessage([TokenType.Int, TokenType.Float, TokenType.Bool], token)),
+            TokenType.Bool => Type.Bool,
+            TokenType.Char => Type.Char,
+            TokenType.String => Type.String,
+            _ => null,
         };
+
+        if (type is null)
+        {
+            TokenType[] expected = allowVoid
+                ? [TokenType.Void, TokenType.Int, TokenType.Float, TokenType.Bool, TokenType.Char, TokenType.String]
+                : [TokenType.Int, TokenType.Float, TokenType.Bool, TokenType.Char, TokenType.String];
+            throw new SyntaxException(GetUnexpectedLexemeMessage(expected, token));
+        }
 
         _tokens.Dequeue();
 
-        return type;
+        return type.Value;
     }
 
     /// <summary>
@@ -308,23 +341,45 @@ public class Parser
     }
 
     /// <summary>
-    /// statement_expression = identifier, function_call_arguments | identifier, assignment_right_side ;
+    /// statement_expression = identifier, function_call_arguments | identifier |
+    /// (function_call_arguments | identifier, "[", expression, "]"), assignment_right_side ;
     /// </summary>
     private Expression ParseStatementExpression()
     {
         Token identifier = PeekNextToken();
         Match(TokenType.Identifier);
 
-        Token token = PeekNextToken();
-        return token.Type switch
+        if (PeekNextToken().Type == TokenType.OpenParenthesis)
         {
-            TokenType.OpenParenthesis => new FunctionCallExpression(identifier.Value!, ParseFunctionCallArguments()),
-            TokenType.Assign => new AssignmentExpression(
-                new VariableAccessExpression(identifier.Value!),
-                ParseAssignmentRightSide()),
-            _ => throw new SyntaxException(
-                GetUnexpectedLexemeMessage([TokenType.OpenParenthesis, TokenType.Assign], token)),
-        };
+            return new FunctionCallExpression(identifier.Value!, ParseFunctionCallArguments());
+        }
+
+        Expression target = new VariableAccessExpression(identifier.Value!);
+        while (PeekNextToken().Type == TokenType.OpenBracket)
+        {
+            target = ParseIndexExpression(target);
+        }
+
+        Token token = PeekNextToken();
+        if (token.Type == TokenType.Assign)
+        {
+            return new AssignmentExpression(target, ParseAssignmentRightSide());
+        }
+
+        throw new SyntaxException(
+            GetUnexpectedLexemeMessage([TokenType.OpenParenthesis, TokenType.Assign], token));
+    }
+
+    /// <summary>
+    /// index_expression = "[", expression, "]" ;
+    /// </summary>
+    private IndexExpression ParseIndexExpression(Expression target)
+    {
+        Match(TokenType.OpenBracket);
+        Expression index = ParseExpression();
+        Match(TokenType.CloseBracket);
+
+        return new IndexExpression(target, index);
     }
 
     /// <summary>
@@ -345,7 +400,7 @@ public class Parser
     }
 
     /// <summary>
-    ///  assignment_right_side = "=", expression ;
+    /// assignment_right_side = "=", expression ;
     /// </summary>
     private Expression ParseAssignmentRightSide()
     {
@@ -505,7 +560,7 @@ public class Parser
     }
 
     /// <summary>
-    /// unary_expression = ("-" | "!"), unary_expression | primary_expression ;
+    /// unary_expression = ("-" | "!"), unary_expression | postfix_expression ;
     /// </summary>
     private Expression ParseUnaryExpression()
     {
@@ -518,7 +573,7 @@ public class Parser
 
         if (operation is null)
         {
-            return ParsePrimaryExpression();
+            return ParsePostfixExpression();
         }
 
         _tokens.Dequeue();
@@ -527,7 +582,44 @@ public class Parser
     }
 
     /// <summary>
-    /// primary_expression = ( int_literal | bool_literal | float_literal ) | name_expression | "(", expression, ")" ;
+    /// postfix_expression = primary_expression, ( "[", expression, "]" ) | ( ".", "Length" ) ;
+    /// </summary>
+    private Expression ParsePostfixExpression()
+    {
+        const string lengthProperty = "Length";
+
+        Expression expression = ParsePrimaryExpression();
+        while (true)
+        {
+            Token token = PeekNextToken();
+            if (token.Type == TokenType.OpenBracket)
+            {
+                expression = ParseIndexExpression(expression);
+                continue;
+            }
+
+            if (token.Type == TokenType.Point)
+            {
+                _tokens.Dequeue();
+                Token property = PeekNextToken();
+                if (property.Type != TokenType.Identifier || property.Value != lengthProperty)
+                {
+                    throw new SyntaxException(
+                        $"Строка {property.Line}, столбец {property.Column}: Поддерживается только свойство {lengthProperty}");
+                }
+
+                _tokens.Dequeue();
+                expression = new LengthExpression(expression);
+                continue;
+            }
+
+            return expression;
+        }
+    }
+
+    /// <summary>
+    /// primary_expression = ( int_literal | bool_literal | float_literal | char_literal | string_literal
+    ///     | array_literal | new_array_expression ) | name_expression | "(", expression, ")" ;
     /// </summary>
     private Expression ParsePrimaryExpression()
     {
@@ -548,8 +640,18 @@ public class Parser
                         token.Value!,
                         NumberStyles.None | NumberStyles.AllowDecimalPoint,
                         CultureInfo.InvariantCulture));
+            case TokenType.CharLiteral:
+                _tokens.Dequeue();
+                return new LiteralExpression(token.Value![0]);
+            case TokenType.StringLiteral:
+                _tokens.Dequeue();
+                return new LiteralExpression(token.Value ?? string.Empty);
             case TokenType.Identifier:
                 return ParseNameExpression();
+            case TokenType.New:
+                return ParseNewArrayExpression();
+            case TokenType.OpenBrace:
+                return ParseArrayLiteralExpression();
             case TokenType.OpenParenthesis:
                 _tokens.Dequeue();
                 Expression ex = ParseExpression();
@@ -561,6 +663,45 @@ public class Parser
                         [TokenType.IntLiteral, TokenType.Identifier, TokenType.OpenParenthesis],
                         token));
         }
+    }
+
+    /// <summary>
+    /// array_literal = "{", [ expression, { ",", expression } ], "}" ;
+    /// </summary>
+    private Expression ParseArrayLiteralExpression()
+    {
+        Match(TokenType.OpenBrace);
+        List<Expression> elements = new();
+
+        // Считаем все выражения перечисляемыми элементами массива через запятую до тех пор,
+        // пока не встретим закрывающую квадратную скобку
+        if (PeekNextToken().Type != TokenType.CloseBrace)
+        {
+            elements.Add(ParseExpression());
+            while (PeekNextToken().Type == TokenType.Comma)
+            {
+                _tokens.Dequeue();
+                elements.Add(ParseExpression());
+            }
+        }
+
+        Match(TokenType.CloseBrace);
+
+        return new ArrayLiteralExpression(elements);
+    }
+
+    /// <summary>
+    /// new_array_expression = "new", scalar_type, "[", expression, "]" ;
+    /// </summary>
+    private Expression ParseNewArrayExpression()
+    {
+        Match(TokenType.New);
+        Type elementType = ParseBaseType(allowVoid: false);
+        Match(TokenType.OpenBracket);
+        Expression size = ParseExpression();
+        Match(TokenType.CloseBracket);
+
+        return new NewArrayExpression(elementType, size);
     }
 
     /// <summary>
@@ -599,7 +740,7 @@ public class Parser
             : throw new SyntaxException("Ожидалась лексема, встречен конец файла");
     }
 
-    private static string GetUnexpectedLexemeMessage(List<TokenType> expected, Token actual)
+    private static string GetUnexpectedLexemeMessage(TokenType[] expected, Token actual)
     {
         StringBuilder sb = new($"Строка {actual.Line}, столбец {actual.Column}: Ожидались лексемы: ");
         foreach (TokenType type in expected)

@@ -64,6 +64,7 @@ internal static class SimpleSharpRules
         ["continue"] = TokenType.Continue,
         ["struct"] = TokenType.Struct,
         ["void"] = TokenType.Void,
+        ["new"] = TokenType.New,
         ["true"] = TokenType.True,
         ["false"] = TokenType.False,
     };

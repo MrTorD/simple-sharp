@@ -6,5 +6,7 @@ public interface IEnvironment
 
     void Write(float value);
 
+    void Write(string value);
+
     string? ReadLine();
 }

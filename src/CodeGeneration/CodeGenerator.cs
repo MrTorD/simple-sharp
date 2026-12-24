@@ -1,4 +1,4 @@
-﻿using Ast;
+using Ast;
 using Ast.Declarations;
 using Ast.Expressions;
 using Ast.Statements;
@@ -226,7 +226,22 @@ public class CodeGenerator : IAstVisitor
         expression.Right.Accept(this);
 
         _builder.Append(new(InstructionType.Duplicate));
-        _builder.Append(new(InstructionType.StoreVar, expression.Variable.Name));
+
+        if (expression.Left is VariableAccessExpression)
+        {
+            _builder.Append(new(InstructionType.StoreVar, expression.Variable.Name));
+            return;
+        }
+
+        if (expression.Left is IndexExpression index)
+        {
+            index.Target.Accept(this);
+            index.Index.Accept(this);
+            _builder.Append(new(InstructionType.StoreElement));
+            return;
+        }
+
+        throw new NotSupportedException("Неподдерживаемый левый операнд присваивания");
     }
 
     public void Visit(VariableAccessExpression expression)
@@ -242,6 +257,35 @@ public class CodeGenerator : IAstVisitor
             : InstructionType.Not;
 
         _builder.Append(new(type));
+    }
+
+    public void Visit(ArrayLiteralExpression expression)
+    {
+        foreach (Expression element in expression.Elements)
+        {
+            element.Accept(this);
+        }
+
+        _builder.Append(new(InstructionType.CreateFilledArray, expression.Elements.Count));
+    }
+
+    public void Visit(NewArrayExpression expression)
+    {
+        expression.Size.Accept(this);
+        _builder.Append(new(InstructionType.CreateEmptyArray, (int)expression.ElementType));
+    }
+
+    public void Visit(IndexExpression expression)
+    {
+        expression.Target.Accept(this);
+        expression.Index.Accept(this);
+        _builder.Append(new(InstructionType.LoadElement));
+    }
+
+    public void Visit(LengthExpression expression)
+    {
+        expression.Target.Accept(this);
+        _builder.Append(new(InstructionType.Length));
     }
 
     private void GenerateShortCircuit(BinaryOperationExpression expression)

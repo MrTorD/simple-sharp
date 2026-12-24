@@ -22,6 +22,18 @@ public class LiteralExpression : Expression
         Value = new(value);
     }
 
+    public LiteralExpression(char value)
+    {
+        Type = Type.Char;
+        Value = new(value);
+    }
+
+    public LiteralExpression(string value)
+    {
+        Type = Type.String;
+        Value = new(value);
+    }
+
     public Value Value { get; }
 
     public override void Accept(IAstVisitor visitor)
