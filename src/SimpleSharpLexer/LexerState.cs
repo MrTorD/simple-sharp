@@ -26,21 +26,6 @@ public enum LexerState
     FloatLiteral,
 
     /// <summary>
-    /// Состояние чтения символьного литерала
-    /// </summary>
-    CharLiteral,
-
-    /// <summary>
-    /// Состояние чтения символа Escape-последовательности в символьном литерале
-    /// </summary>
-    CharEscapeCharacter,
-
-    /// <summary>
-    /// Состояние полученного символа в символьном литерале. Ожидается закрывающая кавычка
-    /// </summary>
-    CharReceived,
-
-    /// <summary>
     /// Состояние чтения строкового литерала
     /// </summary>
     StringLiteral,

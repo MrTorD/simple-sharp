@@ -57,12 +57,10 @@ internal static class SimpleSharpRules
         ["int"] = TokenType.Int,
         ["float"] = TokenType.Float,
         ["bool"] = TokenType.Bool,
-        ["char"] = TokenType.Char,
         ["string"] = TokenType.String,
         ["return"] = TokenType.Return,
         ["break"] = TokenType.Break,
         ["continue"] = TokenType.Continue,
-        ["struct"] = TokenType.Struct,
         ["void"] = TokenType.Void,
         ["new"] = TokenType.New,
         ["true"] = TokenType.True,
@@ -80,9 +78,6 @@ internal static class SimpleSharpRules
                 [LexerState.IdentifierOrKeyword] = GetIdentifierOrKeywordRules(),
                 [LexerState.StringLiteral] = GetStringLiteralRules(),
                 [LexerState.StringEscapeCharacter] = GetStringEscapeCharacterRules(),
-                [LexerState.CharLiteral] = GetCharLiteralRules(),
-                [LexerState.CharReceived] = GetCharReceivedRules(),
-                [LexerState.CharEscapeCharacter] = GetCharEscapeCharacterRules(),
                 [LexerState.IntLiteral] = GetIntLiteralRules(),
                 [LexerState.FloatLiteral] = GetFloatLiteralRules(),
                 [LexerState.SlashReceived] = GetSlashRules(),
@@ -105,9 +100,6 @@ internal static class SimpleSharpRules
         {
             LexerState.StringLiteral => (TokenType.Error, "Ожидался символ \""),
             LexerState.StringEscapeCharacter => (TokenType.Error, $"Неизвестная ESCAPE-последовательность для '{c}'"),
-            LexerState.CharLiteral => (TokenType.Error, "Символьный литерал не может быть пустым"),
-            LexerState.CharReceived => (TokenType.Error, "Ожидался символ '"),
-            LexerState.CharEscapeCharacter => (TokenType.Error, $"Неизвестная ESCAPE-последовательность для '{c}'"),
             _ => (TokenType.Error, $"Встретился неожиданный символ '{c}'"),
         };
 
@@ -143,17 +135,6 @@ internal static class SimpleSharpRules
             Condition = c => c == '"',
             Transition = new(
                 LexerState.StringLiteral,
-                builder =>
-                {
-                    transitionRules.Invoke(builder);
-                    builder.AdvanceColumn();
-                }),
-        },
-        new()
-        {
-            Condition = c => c == '\'',
-            Transition = new(
-                LexerState.CharLiteral,
                 builder =>
                 {
                     transitionRules.Invoke(builder);
@@ -335,52 +316,6 @@ internal static class SimpleSharpRules
                 })
             .ToList();
     }
-
-    private static List<TransitionRule<LexerState, TokenType>> GetCharLiteralRules() =>
-    [
-        new()
-        {
-            Condition = c => c == '\\',
-            Transition = new(
-                LexerState.CharEscapeCharacter,
-                builder => builder.AdvanceColumn()),
-        },
-        new()
-        {
-            Condition = c => c != '\'' && c != '\n' && c != '\r',
-            Transition = new(
-                LexerState.CharReceived,
-                builder => builder
-                    .AppendCurrentChar()
-                    .AdvanceColumn()),
-        },
-    ];
-
-    private static List<TransitionRule<LexerState, TokenType>> GetCharEscapeCharacterRules() =>
-    [
-        new()
-        {
-            Condition = EscapeCharacters.ContainsKey,
-            Transition = new(
-                LexerState.CharReceived,
-                builder => builder
-                    .AppendEscapeChar(EscapeCharacters)
-                    .AdvanceColumn()),
-        }
-    ];
-
-    private static List<TransitionRule<LexerState, TokenType>> GetCharReceivedRules() =>
-    [
-        new()
-        {
-            Condition = c => c == '\'',
-            Transition = new(
-                LexerState.Main,
-                builder => builder
-                    .AdvanceColumn()
-                    .PopToken(TokenType.CharLiteral)),
-        },
-    ];
 
     private static List<TransitionRule<LexerState, TokenType>> GetStringLiteralRules() =>
     [

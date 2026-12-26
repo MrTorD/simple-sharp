@@ -49,7 +49,6 @@ public sealed class ArrayValue
             Type.Int => new(0),
             Type.Float => new(0f),
             Type.Bool => new(false),
-            Type.Char => new('\0'),
             Type.String => new(string.Empty),
             _ => throw new ArgumentException(
                 $"Тип {elementType} не может быть типом элемента массива",

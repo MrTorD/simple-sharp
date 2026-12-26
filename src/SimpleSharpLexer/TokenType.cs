@@ -31,11 +31,6 @@ public enum TokenType
     String,
 
     /// <summary>
-    /// Ключевое слово char
-    /// </summary>
-    Char,
-
-    /// <summary>
     /// Ключевое слово true
     /// </summary>
     True,
@@ -44,11 +39,6 @@ public enum TokenType
     /// Ключевое слово false
     /// </summary>
     False,
-
-    /// <summary>
-    /// Ключевое слово struct
-    /// </summary>
-    Struct,
 
     /// <summary>
     /// Ключевое слово void
@@ -109,11 +99,6 @@ public enum TokenType
     /// Строковый литерал
     /// </summary>
     StringLiteral,
-
-    /// <summary>
-    /// Символьный литерал
-    /// </summary>
-    CharLiteral,
 
     /// <summary>
     /// Оператор сложения "+"

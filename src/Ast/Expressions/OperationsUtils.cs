@@ -12,7 +12,7 @@ public static class OperationsUtils
             BinaryOperation.Equal or BinaryOperation.NotEqual
                 or BinaryOperation.LessThan or BinaryOperation.GreaterThan
                 or BinaryOperation.LessThanOrEqual or BinaryOperation.GreaterThanOrEqual =>
-                [Type.Float, Type.Int, Type.Char, Type.String],
+                [Type.Float, Type.Int, Type.String],
             BinaryOperation.Add => [Type.Float, Type.Int, Type.String],
             BinaryOperation.Sub or BinaryOperation.Multiply or BinaryOperation.Divide =>
                 [Type.Float, Type.Int],

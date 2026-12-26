@@ -23,11 +23,6 @@ public enum Type
     Bool,
 
     /// <summary>
-    /// Символ
-    /// </summary>
-    Char,
-
-    /// <summary>
     /// Неизменяемая строка
     /// </summary>
     String,
@@ -46,11 +41,6 @@ public enum Type
     /// Массив логических значений
     /// </summary>
     ArrayBool,
-
-    /// <summary>
-    /// Массив символов
-    /// </summary>
-    ArrayChar,
 
     /// <summary>
     /// Массив строк

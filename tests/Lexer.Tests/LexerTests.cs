@@ -7,7 +7,6 @@ public class LexerTests
     [Theory]
     [MemberData(nameof(GetIdentifiersAndKeywordsData))]
     [MemberData(nameof(GetNumberLiterals))]
-    [MemberData(nameof(GetCharLiteralsData))]
     [MemberData(nameof(GetStringLiteralsData))]
     [MemberData(nameof(GetWhitespacesAndCommentsData))]
     [MemberData(nameof(GetPunctuationData))]
@@ -24,14 +23,12 @@ public class LexerTests
         return new TheoryData<string, List<Token>>
         {
             {
-                " bool string char int struct void float", [
+                " bool string int void float", [
                     new Token(TokenType.Bool) { Line = 1, Column = 6 },
                     new Token(TokenType.String) { Line = 1, Column = 13 },
-                    new Token(TokenType.Char) { Line = 1, Column = 18 },
-                    new Token(TokenType.Int) { Line = 1, Column = 22 },
-                    new Token(TokenType.Struct) { Line = 1, Column = 29 },
-                    new Token(TokenType.Void) { Line = 1, Column = 34 },
-                    new Token(TokenType.Float) { Line = 1, Column = 40 },
+                    new Token(TokenType.Int) { Line = 1, Column = 17 },
+                    new Token(TokenType.Void) { Line = 1, Column = 22 },
+                    new Token(TokenType.Float) { Line = 1, Column = 28 },
                 ]
             },
             {
@@ -129,53 +126,6 @@ public class LexerTests
         };
     }
 
-    public static TheoryData<string, List<Token>> GetCharLiteralsData()
-    {
-        return new TheoryData<string, List<Token>>
-        {
-            {
-                @" 'c' '\t' '\'' ", [
-                    new Token(TokenType.CharLiteral, "c") { Line = 1, Column = 5 },
-                    new Token(TokenType.CharLiteral, "\t") { Line = 1, Column = 10 },
-                    new Token(TokenType.CharLiteral, "'") { Line = 1, Column = 15 },
-                ]
-            },
-            {
-                " 'a ", [
-                    new Token(TokenType.Error, "Ожидался символ '") { Line = 1, Column = 4 },
-                ]
-            },
-            {
-                " '' ", [
-                    new Token(TokenType.Error, "Символьный литерал не может быть пустым") { Line = 1, Column = 3 },
-                ]
-            },
-            {
-                " 'ab' ", [
-                    new Token(TokenType.Error, "Ожидался символ '") { Line = 1, Column = 4 },
-                ]
-            },
-            {
-                @" '\r\'' ", [
-                    new Token(TokenType.Error, "Ожидался символ '") { Line = 1, Column = 5 },
-                ]
-            },
-            {
-                @" '\g' ", [
-                    new Token(TokenType.Error, "Неизвестная ESCAPE-последовательность для 'g'")
-                        {
-                            Line = 1, Column = 4,
-                        },
-                ]
-            },
-            {
-                " 'я' ", [
-                    new Token(TokenType.CharLiteral, "я") { Line = 1, Column = 5, },
-                ]
-            },
-        };
-    }
-
     public static TheoryData<string, List<Token>> GetStringLiteralsData()
     {
         return new TheoryData<string, List<Token>>
@@ -188,8 +138,8 @@ public class LexerTests
                 ]
             },
             {
-                """ "Привет, мир!" """, [
-                    new Token(TokenType.StringLiteral, "Привет, мир!") { Line = 1, Column = 15 },
+                """ "Привет, мир!🙂" """, [
+                    new Token(TokenType.StringLiteral, "Привет, мир!🙂") { Line = 1, Column = 17 },
                 ]
             },
             {

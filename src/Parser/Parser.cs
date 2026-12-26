@@ -138,7 +138,7 @@ public class Parser
     {
         return PeekNextToken().Type switch
         {
-            TokenType.Int or TokenType.Float or TokenType.Bool or TokenType.Char or TokenType.String =>
+            TokenType.Int or TokenType.Float or TokenType.Bool or TokenType.String =>
                 ParseDeclarationStatement(),
             _ => ParseEmbeddedStatement(),
         };
@@ -186,7 +186,6 @@ public class Parser
             TokenType.Int => Type.Int,
             TokenType.Float => Type.Float,
             TokenType.Bool => Type.Bool,
-            TokenType.Char => Type.Char,
             TokenType.String => Type.String,
             _ => null,
         };
@@ -194,8 +193,8 @@ public class Parser
         if (type is null)
         {
             TokenType[] expected = allowVoid
-                ? [TokenType.Void, TokenType.Int, TokenType.Float, TokenType.Bool, TokenType.Char, TokenType.String]
-                : [TokenType.Int, TokenType.Float, TokenType.Bool, TokenType.Char, TokenType.String];
+                ? [TokenType.Void, TokenType.Int, TokenType.Float, TokenType.Bool, TokenType.String]
+                : [TokenType.Int, TokenType.Float, TokenType.Bool, TokenType.String];
             throw new SyntaxException(GetUnexpectedLexemeMessage(expected, token));
         }
 
@@ -600,7 +599,7 @@ public class Parser
     }
 
     /// <summary>
-    /// primary_expression = ( int_literal | bool_literal | float_literal | char_literal | string_literal
+    /// primary_expression = ( int_literal | bool_literal | float_literal | string_literal
     ///     | array_literal | new_array_expression ) | name_expression | "(", expression, ")" ;
     /// </summary>
     private Expression ParsePrimaryExpression()
@@ -622,9 +621,6 @@ public class Parser
                         token.Value!,
                         NumberStyles.None | NumberStyles.AllowDecimalPoint,
                         CultureInfo.InvariantCulture));
-            case TokenType.CharLiteral:
-                _tokens.Dequeue();
-                return new LiteralExpression(token.Value![0]);
             case TokenType.StringLiteral:
                 _tokens.Dequeue();
                 return new LiteralExpression(token.Value!);
@@ -644,7 +640,7 @@ public class Parser
                     GetUnexpectedLexemeMessage(
                         [
                             TokenType.IntLiteral, TokenType.True, TokenType.False,
-                            TokenType.FloatLiteral, TokenType.CharLiteral, TokenType.StringLiteral,
+                            TokenType.FloatLiteral, TokenType.StringLiteral,
                             TokenType.Identifier, TokenType.New, TokenType.OpenBrace, TokenType.OpenParenthesis,
                         ],
                         token));
