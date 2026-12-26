@@ -1,5 +1,3 @@
-using Ast.Declarations;
-
 using Type = Ast.Declarations.Type;
 
 namespace Ast;
@@ -40,7 +38,6 @@ public readonly record struct Value
             float => Type.Float,
             bool => Type.Bool,
             string => Type.String,
-            ArrayValue array => array.ElementType.GetArrayType(),
             _ => throw new InvalidOperationException("Значение не содержит поддерживаемого типа"),
         };
 

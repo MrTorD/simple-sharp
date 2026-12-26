@@ -142,32 +142,16 @@ public class VirtualMachine
             case InstructionType.ReadInt:
             {
                 string line = ReadString();
-                if (!int.TryParse(
-                        line,
-                        NumberStyles.None | NumberStyles.AllowLeadingSign,
-                        CultureInfo.InvariantCulture,
-                        out int result))
-                {
-                    throw new RuntimeException($"Строка {line} не является допустимым целым числом");
-                }
-
-                _values.Push(new(result));
+                int value = StringToInt(line);
+                _values.Push(new(value));
                 break;
             }
 
             case InstructionType.ReadFloat:
             {
                 string line = ReadString();
-                if (!float.TryParse(
-                        line,
-                        NumberStyles.None | NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
-                        CultureInfo.InvariantCulture,
-                        out float result) || !float.IsFinite(result))
-                {
-                    throw new RuntimeException($"Строка {line} не является допустимым числом с плавающей точкой");
-                }
-
-                _values.Push(new(result));
+                float value = StringToFloat(line);
+                _values.Push(new(value));
                 break;
             }
 
@@ -278,14 +262,14 @@ public class VirtualMachine
                 }
 
                 break;
-            case InstructionType.ToInt:
+            case InstructionType.FloatToInt:
             {
                 int value = checked((int)_values.Pop().AsFloat());
                 _values.Push(new(value));
                 break;
             }
 
-            case InstructionType.ToFloat:
+            case InstructionType.IntToFloat:
             {
                 float value = _values.Pop().AsInt();
                 _values.Push(new(value));
@@ -376,32 +360,16 @@ public class VirtualMachine
             case InstructionType.StringToInt:
             {
                 string line = _values.Pop().AsString();
-                if (!int.TryParse(
-                        line,
-                        NumberStyles.None | NumberStyles.AllowLeadingSign,
-                        CultureInfo.InvariantCulture,
-                        out int result))
-                {
-                    throw new RuntimeException($"Строка {line} не является допустимым целым числом");
-                }
-
-                _values.Push(new(result));
+                int value = StringToInt(line);
+                _values.Push(new(value));
                 break;
             }
 
             case InstructionType.StringToFloat:
             {
                 string line = _values.Pop().AsString();
-                if (!float.TryParse(
-                        line,
-                        NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign | NumberStyles.AllowExponent,
-                        CultureInfo.InvariantCulture,
-                        out float result) || !float.IsFinite(result))
-                {
-                    throw new RuntimeException($"Строка {line} не является допустимым числом с плавающей точкой");
-                }
-
-                _values.Push(new(result));
+                float value = StringToFloat(line);
+                _values.Push(new(value));
                 break;
             }
 
@@ -512,5 +480,33 @@ public class VirtualMachine
         Value operand = _values.Pop();
         Value result = new(op.Invoke(operand.AsBool()));
         _values.Push(result);
+    }
+
+    private int StringToInt(string line)
+    {
+        if (!int.TryParse(
+                line,
+                NumberStyles.None | NumberStyles.AllowLeadingSign,
+                CultureInfo.InvariantCulture,
+                out int result))
+        {
+            throw new RuntimeException($"Строка {line} не является допустимым целым числом");
+        }
+
+        return result;
+    }
+
+    private float StringToFloat(string line)
+    {
+        if (!float.TryParse(
+                line,
+                NumberStyles.None | NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+                CultureInfo.InvariantCulture,
+                out float result) || !float.IsFinite(result))
+        {
+            throw new RuntimeException($"Строка {line} не является допустимым числом с плавающей точкой");
+        }
+
+        return result;
     }
 }
