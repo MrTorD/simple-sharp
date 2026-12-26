@@ -30,10 +30,14 @@ public class ResolveNamePass : AbstractPass
             }
         }
 
-        if (!_functions.TryGetValue("main", out AbstractFunctionDeclaration? main) || main.Parameters.Count != 0 ||
-            main.ReturnType != Type.Void)
+        if (!_functions.TryGetValue("main", out AbstractFunctionDeclaration? main))
         {
             throw new SemanticException("Программа должна иметь точку входа");
+        }
+
+        if (main.Parameters.Count != 0 || main.ReturnType != Type.Void)
+        {
+            throw new SemanticException("Функция main должна иметь сигнатуру: void main()");
         }
 
         base.Visit(program);
