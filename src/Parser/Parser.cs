@@ -71,8 +71,7 @@ public class Parser
     }
 
     /// <summary>
-    /// return_type = "int" | "float" | "bool" | "char" | "string" |
-    /// "int array" | "float array" | "bool array" | "char array" | "string array" | "void" ;
+    /// return_type = variable_type | "void" ;
     /// </summary>
     private Type ParseReturnType()
     {
@@ -107,7 +106,7 @@ public class Parser
     /// </summary>
     private ParameterDeclaration ParseParameterDeclaration()
     {
-        Type type = ParseVariableType();
+        Type type = ParseType(allowVoid: false);
         Token name = PeekNextToken();
         Match(TokenType.Identifier);
 
@@ -150,7 +149,7 @@ public class Parser
     /// </summary>
     private DeclarationStatement ParseDeclarationStatement()
     {
-        Type type = ParseVariableType();
+        Type type = ParseType(allowVoid: false);
         string identifier = ParseIdentifier();
         Match(TokenType.Assign);
         Expression ex = ParseExpression();
@@ -159,22 +158,9 @@ public class Parser
         return new DeclarationStatement(new(type, identifier, ex));
     }
 
-    /// <summary>
-    /// variable_type = "int" | "float" | "bool" | "char" | "string" |
-    /// "int array" | "float array" | "bool array" | "char array" | "string array" ;
-    /// </summary>
-    private Type ParseVariableType()
-    {
-        return ParseType(allowVoid: false);
-    }
-
-    /// <summary>
-    /// type = "int" | "float" | "bool" | "char" | "string" |
-    /// "int array" | "float array" | "bool array" | "char array" | "string array" | "void" ;
-    /// </summary>
     private Type ParseType(bool allowVoid)
     {
-        Type type = ParseBaseType(allowVoid);
+        Type type = ParseScalarType(allowVoid);
         if (_tokens.TryPeek(out Token next) && next.Type == TokenType.OpenBracket)
         {
             if (type == Type.Void)
@@ -191,10 +177,7 @@ public class Parser
         return type;
     }
 
-    /// <summary>
-    /// scalar_type = "int" | "float" | "bool" | "char" | "string" | "void" ;
-    /// </summary>
-    private Type ParseBaseType(bool allowVoid)
+    private Type ParseScalarType(bool allowVoid)
     {
         Token token = PeekNextToken();
         Type? type = token.Type switch
@@ -341,8 +324,7 @@ public class Parser
     }
 
     /// <summary>
-    /// statement_expression = identifier, function_call_arguments | identifier |
-    /// (function_call_arguments | identifier, "[", expression, "]"), assignment_right_side ;
+    /// statement_expression = identifier, ( function_call_arguments | { index_expression }, assignment_right_side ) ;
     /// </summary>
     private Expression ParseStatementExpression()
     {
@@ -645,7 +627,7 @@ public class Parser
                 return new LiteralExpression(token.Value![0]);
             case TokenType.StringLiteral:
                 _tokens.Dequeue();
-                return new LiteralExpression(token.Value ?? string.Empty);
+                return new LiteralExpression(token.Value!);
             case TokenType.Identifier:
                 return ParseNameExpression();
             case TokenType.New:
@@ -660,7 +642,11 @@ public class Parser
             default:
                 throw new SyntaxException(
                     GetUnexpectedLexemeMessage(
-                        [TokenType.IntLiteral, TokenType.Identifier, TokenType.OpenParenthesis],
+                        [
+                            TokenType.IntLiteral, TokenType.True, TokenType.False,
+                            TokenType.FloatLiteral, TokenType.CharLiteral, TokenType.StringLiteral,
+                            TokenType.Identifier, TokenType.New, TokenType.OpenBrace, TokenType.OpenParenthesis,
+                        ],
                         token));
         }
     }
@@ -696,7 +682,7 @@ public class Parser
     private Expression ParseNewArrayExpression()
     {
         Match(TokenType.New);
-        Type elementType = ParseBaseType(allowVoid: false);
+        Type elementType = ParseScalarType(allowVoid: false);
         Match(TokenType.OpenBracket);
         Expression size = ParseExpression();
         Match(TokenType.CloseBracket);

@@ -9,7 +9,8 @@ namespace Interpreter.Tests;
 /// </summary>
 public class SieveTests
 {
-    private const string SieveProgram = """
+    private const string SieveProgram =
+        """
         void main()
         {
             int n = ReadInt();
@@ -47,10 +48,10 @@ public class SieveTests
         }
         """;
 
+    public static TheoryData<int> SieveBoundValues() => [100, 1000, 10_000];
+
     [Theory]
-    [InlineData(100)]
-    [InlineData(1000)]
-    [InlineData(10_000)]
+    [MemberData(nameof(SieveBoundValues))]
     public void RunSieveOfEratosthenes(int n)
     {
         FakeEnvironment environment = new([n.ToString(CultureInfo.InvariantCulture)]);

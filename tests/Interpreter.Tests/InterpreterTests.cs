@@ -95,6 +95,7 @@ public class InterpreterTests
             "int Foo(int x) { if (x > 0) return x; else return 2 * x; }",
             [], "4-4"
         },
+        { "void main() { int a = new int[4][3]; WriteInt(a); }", [], "0" },
         {
             """
             int Fibonacci(int n) 
@@ -214,8 +215,8 @@ public class InterpreterTests
             [], "12"
         },
         {
-            "void main() { float x = ReadFloat(); int y = ToInt(x);" +
-            "WriteInt(y); WriteFloat(ToFloat(y)); }",
+            "void main() { float x = ReadFloat(); int y = FloatToInt(x);" +
+            "WriteInt(y); WriteFloat(IntToFloat(y)); }",
             ["4.94"], "44"
         },
         {
@@ -249,9 +250,11 @@ public class InterpreterTests
                 WriteInt(chars.Length);
                 WriteChar(StringToChar("Z"));
                 WriteString(CharToString('Q'));
+                string[] arr = { "hello" };
+                WriteChar(arr[0][0]);
             }
             """,
-            [], "aXcabc3ZQ"
+            [], "aXcabc3ZQh"
         },
         {
             """
@@ -259,19 +262,21 @@ public class InterpreterTests
             {
                 string a = "abc";
                 string b = "abd";
+                char c = 'c';
+                char d = 'd';
                 if (a < b && a != b && a == "abc") WriteInt(1);
-                if ('a' < 'b' && "x" >= "x") WriteInt(2);
+                if (a > b) WriteInt(2);
+                if ('a' < 'b' && "x" >= "x") WriteInt(3);
+                if (c < d && c != d && d >= c && c <= d) WriteInt(4);
             }
             """,
-            [], "12"
+            [], "134"
         },
+        { "void main() { string s = ReadString(); WriteString(s + \"!\"); }", ["hello"], "hello!" },
         {
-            "void main() { string s = ReadString(); WriteString(s + \"!\"); }",
-            ["hello"], "hello!"
-        },
-        {
-            "void main() { if (StringToFloat(\"1.532001\") == 1.532001) WriteInt(1); }",
-            [], "1"
+            "void main() { if (StringToFloat(\"1.532001\") == 1.532001) WriteBool(true); " +
+            "WriteString(\" \"); WriteBool(StringToFloat(\"1.532001\") != 1.532001); }",
+            [], "true false"
         },
         {
             """
@@ -281,13 +286,14 @@ public class InterpreterTests
                 float[] floats = { 1.5, 2.5 };
                 char[] chars = { 'a', 'b' };
                 string[] strings = { "x", "y" };
-                bool[] bools = new bool[2];
+                bool[] bools = { false, false };
                 bools[1] = true;
                 WriteInt(ints.Length);
                 WriteInt(floats.Length);
                 WriteInt(chars.Length);
                 WriteInt(strings.Length);
                 WriteInt(bools.Length);
+                WriteChar(' ');
                 WriteInt(ints[1]);
                 WriteFloat(floats[1]);
                 WriteChar(chars[1]);
@@ -295,7 +301,31 @@ public class InterpreterTests
                 WriteBool(bools[1]);
             }
             """,
-            [], "322221512.5bytrue"
+            [], "32222 1512.5bytrue"
+        },
+        {
+            """
+            void main()
+            {
+                int[] ints = new int[3];
+                float[] floats = new float[2];
+                char[] chars = new char[2];
+                string[] strings = new string[2];
+                bool[] bools = new bool[2];
+                WriteInt(ints.Length);
+                WriteInt(floats.Length);
+                WriteInt(chars.Length);
+                WriteInt(strings.Length);
+                WriteInt(bools.Length);
+                WriteChar(' ');
+                WriteInt(ints[1]);
+                WriteFloat(floats[1]);
+                WriteChar(chars[1]);
+                WriteString(strings[1]);
+                WriteBool(bools[1]);
+            }
+            """,
+            [], "32222 00\0false"
         },
         {
             """
@@ -341,7 +371,11 @@ public class InterpreterTests
 
     public static TheoryData<string, List<string>, SyntaxException> ProgramsWithSyntaxExceptions() => new()
     {
-        { "WriteInt(5);", [], new("Строка 1, столбец 9: Ожидались лексемы: Void, Int, Float, Bool, Char, String, встречена: Identifier") },
+        {
+            "WriteInt(5);", [], new(
+                "Строка 1, столбец 9: Ожидались лексемы: " +
+                "Void, Int, Float, Bool, Char, String, встречена: Identifier")
+        },
         {
             "void main() { WriteInt(5) }", [], new(
                 "Строка 1, столбец 28: " +
@@ -354,12 +388,55 @@ public class InterpreterTests
         },
         {
             "void main() { WriteInt(1 ++ 1); }", [], new(
-                "Строка 1, столбец 28: Ожидались лексемы: IntLiteral, Identifier, OpenParenthesis, встречена: Plus")
+                "Строка 1, столбец 28: Ожидались лексемы: IntLiteral, True, False, FloatLiteral, CharLiteral, StringLiteral, " +
+                "Identifier, New, OpenBrace, OpenParenthesis, встречена: Plus")
         },
         {
             "void main() { } WriteInt(5);", [], new(
                 "Строка 1, столбец 25: Ожидались лексемы: " +
                 "Void, Int, Float, Bool, Char, String, встречена: Identifier")
+        },
+        {
+            "void main() { string x = \"1\"; WriteString(x[]); }", [], new(
+                "Строка 1, столбец 46: Ожидались лексемы: " +
+                "IntLiteral, True, False, FloatLiteral, CharLiteral, StringLiteral, " +
+                "Identifier, New, OpenBrace, OpenParenthesis, встречена: CloseBracket")
+        },
+        {
+            "void main() { int[] a = new int[][4]; }", [], new(
+                "Строка 1, столбец 34: Ожидались лексемы: " +
+                "IntLiteral, True, False, FloatLiteral, CharLiteral, StringLiteral, " +
+                "Identifier, New, OpenBrace, OpenParenthesis, встречена: CloseBracket")
+        },
+        {
+            "void main() { int[] a = new int[][]; }", [], new(
+                "Строка 1, столбец 34: Ожидались лексемы: " +
+                "IntLiteral, True, False, FloatLiteral, CharLiteral, StringLiteral, " +
+                "Identifier, New, OpenBrace, OpenParenthesis, встречена: CloseBracket")
+        },
+        {
+            "void main() { int[] a = { 4, 2 }; WriteInt(a.Count); }", [], new(
+                "Строка 1, столбец 51: Поддерживается только свойство Length")
+        },
+        {
+            "void main() { int[][] a = { {5}, {4} }; }", [], new(
+                "Строка 1, столбец 21: Ожидались лексемы: Identifier, встречена: OpenBracket")
+        },
+        {
+            "void main() { }" +
+            "void[] foo () { return {}; }",
+            [], new(
+                "Строка 1, столбец 21: Массив не может иметь тип void")
+        },
+        {
+            "void main() { int x = 4; x + 1; }", [], new(
+                "Строка 1, столбец 29: Ожидались лексемы: OpenParenthesis, Assign, встречена: Plus")
+        },
+        {
+            "void main() { Foo() = 5; }" +
+            "int Foo() { return 4;}",
+            [], new(
+                "Строка 1, столбец 22: Ожидались лексемы: Semicolon, встречена: Assign")
         },
     };
 
@@ -425,6 +502,14 @@ public class InterpreterTests
             [], new("Функция Foo должна возвращать значение на всех путях выполнения")
         },
         {
+            "void main() {WriteBool(new bool[2] == {false, false});}", [], new(
+                "Операнды операции Equal должны иметь тип Float, Int, Char, String, получен ArrayBool")
+        },
+        {
+            "void main() { string s = \"abc\"; s[0] = 'x'; WriteString(s); }", [], new(
+                "Строка неизменяема, нельзя присвоить значение ее символу")
+        },
+        {
             "int Foo() { break; }" +
             "void main() { while(false) Foo(); }",
             [], new("Инструкция break должна находиться в теле цикла")
@@ -448,6 +533,18 @@ public class InterpreterTests
             "void main() { for (int i = 0; i < 10; i = i + 1;) " +
             "{ if (i % 2 == 0) {{ continue; }} } WriteInt(i); }",
             [], new("Переменная с именем i не объявлена")
+        },
+        {
+            "void main() { int[] a = { 4, 2 }; WriteInt(a.Length.Length); }", [], new(
+                "Тип Int не имеет свойства Length")
+        },
+        {
+            "void main() { bool a = 5 != 4; WriteInt(a.Length); }", [], new(
+                "Тип Bool не имеет свойства Length")
+        },
+        {
+            "void main() { int[] a = { {5}, {4} }; }", [], new(
+                "Элементами массива могут быть только скалярные типы")
         },
         {
             """
@@ -502,33 +599,26 @@ public class InterpreterTests
             "void main() { if (!false == 4) WriteInt(1); }", [], new(
                 "Операнды бинарной операции должны иметь одинаковые типы")
         },
+        { "void main() { int[] a = { 1, 2 }; WriteInt(a[1.0]); }", [], new("Индекс массива должен иметь тип int") },
+        { "void main() { int x = 1; WriteInt(x[0]); }", [], new("Тип int не поддерживает доступ по индексу") },
+        { "void main() { bool f = false; WriteBool(f[0]); }", [], new("Тип bool не поддерживает доступ по индексу") },
         {
-            "void main() { int[] a = { 1, 2 }; WriteInt(a[1.0]); }",
-            [], new("Индекс массива должен иметь тип int")
+            "void main() { int[] a = { 1, 2.0 }; }", [], new(
+                "Все элементы литерала массива должны иметь одинаковый тип")
+        },
+        { "void main() { int[] a = {}; }", [], new("Пустой литерал массива не позволяет определить тип элементов") },
+        { "void main() { int[] a = new int[\"x\"]; }", [], new("Размер массива должен иметь тип int") },
+        {
+            "void main() { int[] a = { 1 }; a[0] = \"x\"; }", [], new(
+                "Операнды бинарной операции должны иметь одинаковые типы")
         },
         {
-            "void main() { int x = 1; WriteInt(x[0]); }",
-            [], new("Тип int не поддерживает доступ по индексу")
+            "void main() { string x = \"1\"; WriteString(x[{4}]); }", [], new(
+                "Индекс массива должен иметь тип int")
         },
         {
-            "void main() { int[] a = { 1, 2.0 }; }",
-            [], new("Все элементы литерала массива должны иметь одинаковый тип")
-        },
-        {
-            "void main() { int[] a = {}; }",
-            [], new("Пустой литерал массива не позволяет определить тип элементов")
-        },
-        {
-            "void main() { string s = \"abc\"; s[0] = 'x'; }",
-            [], new("Строка неизменяема, нельзя присвоить значение ее символу")
-        },
-        {
-            "void main() { int[] a = new int[\"x\"]; }",
-            [], new("Размер массива должен иметь тип int")
-        },
-        {
-            "void main() { int[] a = { 1 }; a[0] = \"x\"; }",
-            [], new("Операнды бинарной операции должны иметь одинаковые типы")
+            "void main() { string x = \"1\" - \"0\"; WriteString(x); }", [], new(
+                "Операнды операции Sub должны иметь тип Float, Int, получен String")
         },
     };
 
@@ -557,36 +647,28 @@ public class InterpreterTests
             [], new("Невалидная операция с числом с плавающей точкой")
         },
         {
-            "void main() { int[] a = { 1, 2 }; WriteInt(a[2]); }",
-            [], new("Индекс 2 выходит за границы массива длины 2")
+            "void main() { int[] a = { 1, 2 }; WriteInt(a[2]); }", [], new(
+                "Индекс 2 выходит за границы массива длины 2")
         },
         {
-            "void main() { int[] a = { 1, 2 }; WriteInt(a[-1]); }",
-            [], new("Индекс -1 выходит за границы массива длины 2")
+            "void main() { int[] a = { 1, 2 }; WriteInt(a[-1]); }", [], new(
+                "Индекс -1 выходит за границы массива длины 2")
+        },
+        { "void main() { int[] a = new int[ReadInt()]; }", ["-1"], new("Длина массива не может быть отрицательной") },
+        {
+            "void main() { string s = \"ab\"; WriteChar(s[2]); }", [], new("Индекс 2 выходит за границы строки длины 2")
+        },
+        { "void main() { WriteString(Substring(\"abc\", 2, 2)); }", [], new("Недопустимые границы подстроки") },
+        { "void main() { WriteString(Substring(\"abc\", -1, 2)); }", [], new("Недопустимые границы подстроки") },
+        { "void main() { WriteString(Substring(\"abc\", 4, 0)); }", [], new("Недопустимые границы подстроки") },
+        { "void main() { WriteString(Substring(\"abc\", 0, 4)); }", [], new("Недопустимые границы подстроки") },
+        {
+            "void main() { WriteInt(StringToInt(\"abc\")); }", [], new("Строка abc не является допустимым целым числом")
         },
         {
-            "void main() { int[] a = new int[ReadInt()]; }",
-            ["-1"], new("Длина массива не может быть отрицательной")
+            "void main() { WriteFloat(StringToFloat(\"abc\")); }", [], new(
+                "Строка abc не является допустимым числом с плавающей точкой")
         },
-        {
-            "void main() { string s = \"ab\"; WriteChar(s[2]); }",
-            [], new("Индекс 2 выходит за границы строки длины 2")
-        },
-        {
-            "void main() { WriteString(Substring(\"abc\", 2, 2)); }",
-            [], new("Недопустимые границы подстроки")
-        },
-        {
-            "void main() { WriteInt(StringToInt(\"abc\")); }",
-            [], new("Строка abc не является допустимым целым числом")
-        },
-        {
-            "void main() { WriteFloat(StringToFloat(\"abc\")); }",
-            [], new("Строка abc не является допустимым числом с плавающей точкой")
-        },
-        {
-            "void main() { WriteChar(StringToChar(\"ab\")); }",
-            [], new("Строка ab содержит более одного символа")
-        },
+        { "void main() { WriteChar(StringToChar(\"ab\")); }", [], new("Строка ab содержит более одного символа") },
     };
 }
