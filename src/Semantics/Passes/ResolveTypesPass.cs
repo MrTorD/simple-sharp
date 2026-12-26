@@ -56,6 +56,7 @@ public class ResolveTypesPass : AbstractPass
     public override void Visit(AssignmentExpression expression)
     {
         base.Visit(expression);
+
         if (expression.Left is IndexExpression { Target.Type: Type.String })
         {
             throw new SemanticException("Строка неизменяема, нельзя присвоить значение ее символу");
@@ -103,11 +104,6 @@ public class ResolveTypesPass : AbstractPass
         if (expression.Size.Type != Type.Int)
         {
             throw new SemanticException("Размер массива должен иметь тип int");
-        }
-
-        if (!expression.ElementType.IsScalar())
-        {
-            throw new SemanticException("Элементами массива могут быть только скалярные типы");
         }
 
         expression.Type = expression.ElementType.GetArrayType();

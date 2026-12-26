@@ -317,11 +317,6 @@ public class VirtualMachine
                     elements[i] = _values.Pop();
                 }
 
-                if (count == 0)
-                {
-                    throw new RuntimeException("Пустой литерал массива не позволяет определить тип элементов");
-                }
-
                 Type elementType = elements[0].ValueType;
                 _values.Push(new(new ArrayValue(elementType, elements)));
                 break;
@@ -350,15 +345,11 @@ public class VirtualMachine
                     CheckIndex(index, str.Length, "строки");
                     _values.Push(new(str[index]));
                 }
-                else if (target.IsArray())
+                else
                 {
                     ArrayValue array = target.AsArray();
                     CheckIndex(index, array.Length, "массива");
                     _values.Push(array[index]);
-                }
-                else
-                {
-                    throw new RuntimeException("Доступ по индексу возможен только для массива или строки");
                 }
 
                 break;
@@ -369,10 +360,6 @@ public class VirtualMachine
                 int index = _values.Pop().AsInt();
                 Value target = _values.Pop();
                 Value value = _values.Pop();
-                if (!target.IsArray())
-                {
-                    throw new RuntimeException("Запись по индексу возможна только для массива");
-                }
 
                 ArrayValue array = target.AsArray();
                 CheckIndex(index, array.Length, "массива");
@@ -387,13 +374,9 @@ public class VirtualMachine
                 {
                     _values.Push(new(target.AsString().Length));
                 }
-                else if (target.IsArray())
-                {
-                    _values.Push(new(target.AsArray().Length));
-                }
                 else
                 {
-                    throw new RuntimeException("Свойство Length доступно только для массива или строки");
+                    _values.Push(new(target.AsArray().Length));
                 }
 
                 break;
@@ -492,10 +475,6 @@ public class VirtualMachine
             case InstructionType.CharArrayToString:
             {
                 ArrayValue array = _values.Pop().AsArray();
-                if (array.ElementType != Type.Char)
-                {
-                    throw new RuntimeException("Ожидался массив символов");
-                }
 
                 char[] chars = new char[array.Length];
                 for (int i = 0; i < array.Length; i++)

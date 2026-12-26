@@ -145,7 +145,9 @@ SimpleSharp - строго типизированный императивный
 ```ebnf
 program = { function_declaration } ;
 function_declaration = return_type, identifier, "(", [ parameters_list ], ")", block ;
-return_type = "int" | "float" | "bool"  | "void" ;
+return_type = variable_type | "void" ;
+variable_type = scalar_type, [ "[", "]" ] ;
+scalar_type = "int" | "float" | "bool" | "char" | "string";
 parameters_list = parameter_declaration "," parameters_list | parameter_declaration ;
 parameter_declaration = variable_type, identifier ;
 
@@ -159,12 +161,12 @@ break_statement = "break", ";" ;
 continue_statement = "continue", ";" ;
 expression_statement = statement_expression, ";" ;
 return_statement = "return", [ expression ], ";" ;
-statement_expression = identifier, function_call_arguments | identifier, assignment_right_side ;
+statement_expression = identifier, ( function_call_arguments | { index_expression }, assignment_right_side ) ;
+index_expression = "[", expression, "]" ;
 function_call_arguments = "(", [ arguments_list ], ")" ;
 assignment_right_side = "=", expression ;
 
 declaration_statement = variable_type, identifier, "=", expression, ";" ;
-variable_type = "int" | "float" | "bool" ;
 arguments_list = expression, ",", arguments_list | expression ;
 
 expression = assignment_expression ;
@@ -175,44 +177,64 @@ relational_expression = additive_expression, { ("==" | "!=" | "<" | ">" | "<=" |
 additive_expression = multiplicative_expression, { ( "+" | "-" ), multiplicative_expression } ;
 multiplicative_expression = exponentiation_expression, { ( "*" | "/" | "%" ), exponentiation_expression } ;
 exponentiation_expression = unary_expression, [ "^", exponentiation_expression ] ;
-unary_expression = ("-" | "!"), unary_expression | primary_expression ;
-primary_expression = ( int_literal | bool_literal | float_literal ) | name_expression | "(", expression, ")" ;
+unary_expression = ("-" | "!"), unary_expression | postfix_expression ;
+postfix_expression = primary_expression, ( "[", expression, "]" ) | ( ".", "Length" ) ;
+primary_expression = ( int_literal | bool_literal | float_literal | char_literal | string_literal 
+    | array_literal | new_array_expression ) | name_expression | "(", expression, ")" ;
+array_literal = "{", [ expression, { ",", expression } ], "}" ;
+new_array_expression = "new", scalar_type, "[", expression, "]" ;
 name_expression = identifier, function_call_arguments | identifier ;
 ```
 
 ### Встроенные функции
 
-| Функция      | Аргумент | Возвращаемое значение | Описание                                                            |
-|--------------|----------|-----------------------|---------------------------------------------------------------------|
-| `WriteInt`   | int      | void                  | Выводит число в стандартный поток вывода без переноса строки        |
-| `WriteFloat` | float    | void                  | Выводит число в стандартный поток вывода без переноса строки        |
-| `ReadInt`    | -        | int                   | Читает строку из стандартного потока ввода и преобразует её к int   |
-| `ReadFloat`  | -        | float                 | Читает строку из стандартного потока ввода и преобразует её к float |
-| `AbsInt`     | int      | int                   | Возвращает модуль переданного числа                                 |
-| `ToInt`      | float    | int                   | Преобразует float к int                                             |
-| `ToFloat`    | int      | float                 | Преобразует int к float                                             |
+| Функция             | Аргумент | Возвращаемое значение | Описание                                                                   |
+|---------------------|----------|-----------------------|----------------------------------------------------------------------------|
+| `WriteInt`          | int      | void                  | Выводит число в стандартный поток вывода без переноса строки               |
+| `WriteFloat`        | float    | void                  | Выводит число в стандартный поток вывода без переноса строки               |
+| `WriteChar`         | char     | void                  | Выводит символ в стандартный поток вывода без переноса строки              |
+| `WriteString`       | string   | void                  | Выводит строку в стандартный поток вывода без переноса строки              |
+| `WriteBool`         | bool     | void                  | Выводит логическое значение в стандартный поток вывода без переноса строки |
+| `ReadInt`           | -        | int                   | Читает строку из стандартного потока ввода и преобразует её к int          |
+| `ReadFloat`         | -        | float                 | Читает строку из стандартного потока ввода и преобразует её к float        |
+| `ReadString`        | -        | string                | Читает строку из стандартного потока ввода и преобразует её к string       |
+| `AbsInt`            | int      | int                   | Возвращает модуль переданного числа                                        |
+| `FloatToInt`        | float    | int                   | Преобразует float к int                                                    |
+| `IntToFloat`        | int      | float                 | Преобразует int к float                                                    |
+| `StringToInt`       | string   | int                   | Преобразует string к int                                                   |
+| `StringToFloat`     | string   | float                 | Преобразует string к float                                                 |
+| `IntToString`       | int      | string                | Преобразует int к string                                                   |
+| `FloatToString`     | float    | string                | Преобразует float к string                                                 |
+| `CharToString`      | char     | string                | Преобразует char к string                                                  |
+| `StringToChar`      | string   | char                  | Преобразует string к char                                                  |
+| `Substring`         | int, int | string                | Возвращает подстроку строки                                                |
+| `StringToCharArray` | string   | char[]                | Преобразует string к char[]                                                |
+| `CharArrayToString` | char[]   | string                | Преобразует char[] к string                                                |
 
 - Строка, прочитанная функцией `ReadInt` должна состоять из необязательного знака `+` или `-` и десятичных цифр
 - Строка, прочитанная функцией `ReadFloat` должна состоять из необязательного знака `+` или `-`, десятичных цифр и
   необязательного разделителя `.`
-- `ToInt` отбрасывает дробную часть числа, округляя его в сторону нуля
+- `FloatToInt` отбрасывает дробную часть числа, округляя его в сторону нуля
 - `WriteFloat` выводит строку, которая может содержать экспоненту или разделитель `.`
+- `Substring` первым аргументом принимает начальный индекс символа строки, с которого начнется подстрока, вторым
+  аргументом длину подстроки
 
 ### Приоритет и ассоциативность операций
 
 Описаны операции, реализованные в текущей итерации
 
-| Оператор                         | Приоритет     | Ассоциативность |
-|----------------------------------|---------------|-----------------|
-| `()`                             | 1 (Наивысший) | -               |
-| Унарный `-`, `!`                 | 2             | Правая          |
-| `^`                              | 3             | Правая          |
-| `*`, `/`, `%`                    | 4             | Левая           |
-| `+`, `-`                         | 5             | Левая           |
-| `==`, `!=`, `<`, `>`, `<=`, `>=` | 6             | Левая           |
-| `&&`                             | 7             | Левая           |
-| `\| \| `                         | 8             | Левая           |
-| `=`                              | 9 (Наинизший) | Правая          |
+| Оператор                         | Приоритет      | Ассоциативность |
+|----------------------------------|----------------|-----------------|
+| `()`                             | 1 (Наивысший)  | -               |
+| `.`                              | 2              | Левая           |
+| Унарный `-`, `!`                 | 3              | Правая          |
+| `^`                              | 4              | Правая          |
+| `*`, `/`, `%`                    | 5              | Левая           |
+| `+`, `-`                         | 6              | Левая           |
+| `==`, `!=`, `<`, `>`, `<=`, `>=` | 7              | Левая           |
+| `&&`                             | 8              | Левая           |
+| `\| \| `                         | 9              | Левая           |
+| `=`                              | 10 (Наинизший) | Правая          |
 
 ## Семантика
 
@@ -228,11 +250,13 @@ name_expression = identifier, function_call_arguments | identifier ;
 
 Неявное приведение между типами отсутствует, для приведения типов используются встроенные функции
 
-| Тип     | Значения                                                       |
-|---------|----------------------------------------------------------------|
-| `int`   | Целое число в диапазоне от `-2147483648` до `2147483647`       |
-| `float` | 32-битное число с плавающей точкой стандарта IEEE 754 binary32 |
-| `bool`  | `true`(истина) или  `false`(ложь)                              |
+| Тип      | Значения                                                       |
+|----------|----------------------------------------------------------------|
+| `int`    | Целое число в диапазоне от `-2147483648` до `2147483647`       |
+| `float`  | 32-битное число с плавающей точкой стандарта IEEE 754 binary32 |
+| `bool`   | `true`(истина) или `false`(ложь)                               |
+| `char`   | Символ UTF-16                                                  |
+| `string` | Строка символов UTF-16 произвольной длины                      |
 
 Значения типа `float` всегда конечны, возникновение бесконечности или NaN приводят к ошибке выполнения
 

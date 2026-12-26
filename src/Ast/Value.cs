@@ -70,11 +70,6 @@ public readonly record struct Value
         return _value is string;
     }
 
-    public bool IsArray()
-    {
-        return _value is ArrayValue;
-    }
-
     public int AsInt()
     {
         return (_value as int?)!.Value;
