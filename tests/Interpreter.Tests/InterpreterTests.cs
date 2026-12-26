@@ -432,6 +432,19 @@ public class InterpreterTests
             [], new(
                 "Строка 1, столбец 22: Ожидались лексемы: Semicolon, встречена: Assign")
         },
+        {
+            "void main() { if (false) int i = 5; }", [], new(
+                "Строка 1, столбец 29: Ожидались лексемы: Identifier, встречена: Int")
+        },
+        {
+            "void main() { while (true) int k = 5; }", [], new(
+                "Строка 1, столбец 31: Ожидались лексемы: Identifier, встречена: Int")
+        },
+        {
+            "void main() { " +
+            "for (int i = 0; i < 3; i = i + 1;) int j = 5;}",
+            [], new("Строка 1, столбец 53: Ожидались лексемы: Identifier, встречена: Int")
+        },
     };
 
     public static TheoryData<string, List<string>, SemanticException> ProgramsWithSemanticException() => new()
@@ -489,7 +502,7 @@ public class InterpreterTests
             "void main() { int x = 2 && 3; }", [], new(
                 "Операнды операции And должны иметь тип Bool, получен Int")
         },
-        { "void main() { float x = 2; }", [], new("Операнды бинарной операции должны иметь одинаковые типы") },
+        { "void main() { float x = 2; }", [], new("Тип инициализатора должен совпадать с типом переменной") },
         {
             "int Foo() { if (5 > 4) return 5; }" +
             "void main() {}",
@@ -564,7 +577,7 @@ public class InterpreterTests
         { "void main() { Foo(5); }", [], new("Функция с именем Foo не объявлена") },
         { "int Foo() {return 4;} int Foo(int x){return x;}", [], new("Функция с именем Foo уже объявлена") },
         { "void main() { int x=5; x = 5 = 6; }", [], new("Левый операнд присваивания должен быть переменной") },
-        { "int main() { WriteInt(5); }", [], new("Программа должна иметь точку входа") },
+        { "int main() { WriteInt(5); }", [], new("Функция main должна иметь сигнатуру: void main()") },
         { "void Foo() {main();} void main() {}", [], new("Вызов функции main недопустим") },
         { "void WriteInt() {} void main() {}", [], new("Функция с именем WriteInt уже объявлена") },
         {
@@ -578,7 +591,10 @@ public class InterpreterTests
                 "должны иметь тип Int, получен Float")
         },
         { "void main() { if (!5) WriteInt(1); }", [], new("Операндом логического НЕ должен быть тип Bool") },
-        { "void main() { int x = 4; x = 4.; }", [], new("Операнды бинарной операции должны иметь одинаковые типы") },
+        {
+            "void main() { int x = 4; x = 4.; }", [], new(
+                "Тип левого операнда присваивания должен совпадать с типом правого операнда")
+        },
         {
             "void main() { if (!false && -false) WriteInt(1); }", [], new(
                 "Операндом унарного " +
@@ -604,7 +620,7 @@ public class InterpreterTests
         { "void main() { int[] a = new int[\"x\"]; }", [], new("Размер массива должен иметь тип int") },
         {
             "void main() { int[] a = { 1 }; a[0] = \"x\"; }", [], new(
-                "Операнды бинарной операции должны иметь одинаковые типы")
+                "Тип левого операнда присваивания должен совпадать с типом правого операнда")
         },
         {
             "void main() { string x = \"1\"; WriteString(x[{4}]); }", [], new(

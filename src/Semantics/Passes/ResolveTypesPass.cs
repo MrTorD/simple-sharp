@@ -25,7 +25,7 @@ public class ResolveTypesPass : AbstractPass
 
         if (declaration.Type != declaration.Value.Type)
         {
-            throw new SemanticException(GetDifferentOperandsMessage());
+            throw new SemanticException("Тип инициализатора должен совпадать с типом переменной");
         }
     }
 
@@ -41,7 +41,7 @@ public class ResolveTypesPass : AbstractPass
 
         if (expression.Left.Type != expression.Right.Type)
         {
-            throw new SemanticException(GetDifferentOperandsMessage());
+            throw new SemanticException("Операнды бинарной операции должны иметь одинаковые типы");
         }
 
         if (OperationsUtils.IsRelationalOperation(expression.Operation))
@@ -64,7 +64,7 @@ public class ResolveTypesPass : AbstractPass
 
         if (expression.Left.Type != expression.Right.Type)
         {
-            throw new SemanticException(GetDifferentOperandsMessage());
+            throw new SemanticException("Тип левого операнда присваивания должен совпадать с типом правого операнда");
         }
 
         expression.Type = expression.Left.Type;
@@ -144,10 +144,5 @@ public class ResolveTypesPass : AbstractPass
         }
 
         expression.Type = Type.Int;
-    }
-
-    private static string GetDifferentOperandsMessage()
-    {
-        return "Операнды бинарной операции должны иметь одинаковые типы";
     }
 }
