@@ -9,7 +9,6 @@ public static class BuiltinsImplementation
         {
             ["WriteInt"] = [new(InstructionType.Write), new(InstructionType.Return)],
             ["WriteFloat"] = [new(InstructionType.Write), new(InstructionType.Return)],
-            ["WriteChar"] = [new(InstructionType.Write), new(InstructionType.Return)],
             ["WriteString"] = [new(InstructionType.Write), new(InstructionType.Return)],
             ["WriteBool"] = [new(InstructionType.Write), new(InstructionType.Return)],
             ["ReadInt"] = [new(InstructionType.ReadInt), new(InstructionType.Return)],

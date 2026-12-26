@@ -563,7 +563,7 @@ public class Parser
     }
 
     /// <summary>
-    /// postfix_expression = primary_expression, ( "[", expression, "]" ) | ( ".", "Length" ) ;
+    /// postfix_expression = primary_expression, { ( "[", expression, "]" ) | ( ".", "Length" ) } ;
     /// </summary>
     private Expression ParsePostfixExpression()
     {
