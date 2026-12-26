@@ -23,11 +23,6 @@ public readonly record struct Value
         _value = value;
     }
 
-    public Value(char value)
-    {
-        _value = value;
-    }
-
     public Value(string value)
     {
         _value = value;
@@ -44,7 +39,6 @@ public readonly record struct Value
             int => Type.Int,
             float => Type.Float,
             bool => Type.Bool,
-            char => Type.Char,
             string => Type.String,
             ArrayValue array => array.ElementType.GetArrayType(),
             _ => throw new InvalidOperationException("Значение не содержит поддерживаемого типа"),
@@ -58,11 +52,6 @@ public readonly record struct Value
     public bool IsFloat()
     {
         return _value is float;
-    }
-
-    public bool IsChar()
-    {
-        return _value is char;
     }
 
     public bool IsString()
@@ -81,8 +70,6 @@ public readonly record struct Value
     }
 
     public bool AsBool() => (_value as bool?)!.Value;
-
-    public char AsChar() => (_value as char?)!.Value;
 
     public string AsString() => (_value as string)!;
 

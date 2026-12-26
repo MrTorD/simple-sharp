@@ -22,10 +22,6 @@ public static class BuiltinsImplementation
             ["StringToFloat"] = [new(InstructionType.StringToFloat), new(InstructionType.Return)],
             ["IntToString"] = [new(InstructionType.IntToString), new(InstructionType.Return)],
             ["FloatToString"] = [new(InstructionType.FloatToString), new(InstructionType.Return)],
-            ["CharToString"] = [new(InstructionType.CharToString), new(InstructionType.Return)],
-            ["StringToChar"] = [new(InstructionType.StringToChar), new(InstructionType.Return)],
             ["Substring"] = [new(InstructionType.Substring), new(InstructionType.Return)],
-            ["StringToCharArray"] = [new(InstructionType.StringToCharArray), new(InstructionType.Return)],
-            ["CharArrayToString"] = [new(InstructionType.CharArrayToString), new(InstructionType.Return)],
         };
 }

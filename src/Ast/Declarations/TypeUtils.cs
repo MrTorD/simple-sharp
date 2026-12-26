@@ -10,7 +10,7 @@ public static class TypeUtils
     /// </summary>
     public static bool IsArray(this Type type)
     {
-        return type is Type.ArrayInt or Type.ArrayFloat or Type.ArrayBool or Type.ArrayChar or Type.ArrayString;
+        return type is Type.ArrayInt or Type.ArrayFloat or Type.ArrayBool or Type.ArrayString;
     }
 
     /// <summary>
@@ -19,7 +19,7 @@ public static class TypeUtils
     /// <remarks>Скалярные (простые) типы могут быть элементами массива</remarks>
     public static bool IsScalar(this Type type)
     {
-        return type is Type.Int or Type.Float or Type.Bool or Type.Char or Type.String;
+        return type is Type.Int or Type.Float or Type.Bool or Type.String;
     }
 
     /// <summary>
@@ -32,7 +32,6 @@ public static class TypeUtils
             Type.ArrayInt => Type.Int,
             Type.ArrayFloat => Type.Float,
             Type.ArrayBool => Type.Bool,
-            Type.ArrayChar => Type.Char,
             Type.ArrayString => Type.String,
             _ => throw new ArgumentException($"Тип {type} не является массивом", nameof(type)),
         };
@@ -48,7 +47,6 @@ public static class TypeUtils
             Type.Int => Type.ArrayInt,
             Type.Float => Type.ArrayFloat,
             Type.Bool => Type.ArrayBool,
-            Type.Char => Type.ArrayChar,
             Type.String => Type.ArrayString,
             _ => throw new ArgumentException($"Тип {type} не может быть типом элемента массива", nameof(type)),
         };

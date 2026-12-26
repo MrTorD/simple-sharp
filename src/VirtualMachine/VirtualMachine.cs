@@ -184,10 +184,6 @@ public class VirtualMachine
                 {
                     _environment.Write(_values.Pop().AsString());
                 }
-                else if (_values.Peek().IsChar())
-                {
-                    _environment.Write(_values.Pop().AsChar().ToString());
-                }
                 else
                 {
                     _environment.Write(_values.Pop().AsBool() ? "true" : "false");
@@ -228,10 +224,6 @@ public class VirtualMachine
                 {
                     ExecuteBinaryOp((int left, int right) => left == right);
                 }
-                else if (_values.Peek().IsChar())
-                {
-                    ExecuteBinaryOp((char left, char right) => left == right);
-                }
                 else if (_values.Peek().IsString())
                 {
                     ExecuteBinaryOp((string left, string right) => left == right);
@@ -261,10 +253,6 @@ public class VirtualMachine
                 {
                     ExecuteBinaryOp((int left, int right) => left < right);
                 }
-                else if (_values.Peek().IsChar())
-                {
-                    ExecuteBinaryOp((char left, char right) => left < right);
-                }
                 else if (_values.Peek().IsString())
                 {
                     ExecuteBinaryOp((left, right) => string.CompareOrdinal(left, right) < 0);
@@ -279,10 +267,6 @@ public class VirtualMachine
                 if (_values.Peek().IsInt())
                 {
                     ExecuteBinaryOp((int left, int right) => left > right);
-                }
-                else if (_values.Peek().IsChar())
-                {
-                    ExecuteBinaryOp((char left, char right) => left > right);
                 }
                 else if (_values.Peek().IsString())
                 {
@@ -343,7 +327,7 @@ public class VirtualMachine
                 {
                     string str = target.AsString();
                     CheckIndex(index, str.Length, "строки");
-                    _values.Push(new(str[index]));
+                    _values.Push(new(char.ToString(str[index])));
                 }
                 else
                 {
@@ -429,22 +413,6 @@ public class VirtualMachine
                 _values.Push(new(_values.Pop().AsFloat().ToString("R", CultureInfo.InvariantCulture)));
                 break;
 
-            case InstructionType.CharToString:
-                _values.Push(new(_values.Pop().AsChar().ToString()));
-                break;
-
-            case InstructionType.StringToChar:
-            {
-                string value = _values.Pop().AsString();
-                if (value.Length != 1)
-                {
-                    throw new RuntimeException($"Строка {value} содержит более одного символа");
-                }
-
-                _values.Push(new(value[0]));
-                break;
-            }
-
             case InstructionType.Substring:
             {
                 int length = _values.Pop().AsInt();
@@ -456,33 +424,6 @@ public class VirtualMachine
                 }
 
                 _values.Push(new(value.Substring(start, length)));
-                break;
-            }
-
-            case InstructionType.StringToCharArray:
-            {
-                string value = _values.Pop().AsString();
-                Value[] elements = new Value[value.Length];
-                for (int i = 0; i < value.Length; i++)
-                {
-                    elements[i] = new(value[i]);
-                }
-
-                _values.Push(new(new ArrayValue(Type.Char, elements)));
-                break;
-            }
-
-            case InstructionType.CharArrayToString:
-            {
-                ArrayValue array = _values.Pop().AsArray();
-
-                char[] chars = new char[array.Length];
-                for (int i = 0; i < array.Length; i++)
-                {
-                    chars[i] = array[i].AsChar();
-                }
-
-                _values.Push(new(new string(chars)));
                 break;
             }
         }
@@ -513,13 +454,6 @@ public class VirtualMachine
         Value right = _values.Pop();
         Value left = _values.Pop();
         _values.Push(new(op.Invoke(left.AsString(), right.AsString())));
-    }
-
-    private void ExecuteBinaryOp(Func<char, char, bool> op)
-    {
-        Value right = _values.Pop();
-        Value left = _values.Pop();
-        _values.Push(new(op.Invoke(left.AsChar(), right.AsChar())));
     }
 
     private void ExecuteBinaryOp(Func<float, float, float> op)

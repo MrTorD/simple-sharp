@@ -38,7 +38,7 @@ public class SieveTests
                 if (!composite[k])
                 {
                     WriteInt(k);
-                    WriteChar(' ');
+                    WriteString(" ");
                     count = count + 1;
                 }
                 k = k + 1;
@@ -48,10 +48,10 @@ public class SieveTests
         }
         """;
 
-    public static TheoryData<int> SieveBoundValues() => [100, 1000, 10_000];
+    public static TheoryData<int> SieveBounds() => [100, 1000, 10_000];
 
     [Theory]
-    [MemberData(nameof(SieveBoundValues))]
+    [MemberData(nameof(SieveBounds))]
     public void RunSieveOfEratosthenes(int n)
     {
         FakeEnvironment environment = new([n.ToString(CultureInfo.InvariantCulture)]);

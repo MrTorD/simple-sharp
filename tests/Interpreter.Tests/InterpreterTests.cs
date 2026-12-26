@@ -228,7 +228,6 @@ public class InterpreterTests
                 string s = hello + ", " + world + "!";
                 WriteString(s);
                 WriteInt(s.Length);
-                WriteChar(s[0]);
                 WriteString(Substring(s, 7, 5));
                 WriteInt(StringToInt("42"));
                 WriteString(IntToString(-17));
@@ -236,25 +235,20 @@ public class InterpreterTests
                 WriteString(FloatToString(2.5));
             }
             """,
-            [], "Hello, World!13HWorld42-172.52.5"
+            [], "Hello, World!13World42-172.52.5"
         },
         {
             """
             void main()
             {
                 string s = "abc";
-                char[] chars = StringToCharArray(s);
-                chars[1] = 'X';
-                WriteString(CharArrayToString(chars));
                 WriteString(s);
-                WriteInt(chars.Length);
-                WriteChar(StringToChar("Z"));
-                WriteString(CharToString('Q'));
+                WriteInt(s.Length);
                 string[] arr = { "hello" };
-                WriteChar(arr[0][0]);
+                WriteString(arr[0][0]);
             }
             """,
-            [], "aXcabc3ZQh"
+            [], "abc3h"
         },
         {
             """
@@ -262,12 +256,10 @@ public class InterpreterTests
             {
                 string a = "abc";
                 string b = "abd";
-                char c = 'c';
-                char d = 'd';
                 if (a < b && a != b && a == "abc") WriteInt(1);
                 if (a > b) WriteInt(2);
-                if ('a' < 'b' && "x" >= "x") WriteInt(3);
-                if (c < d && c != d && d >= c && c <= d) WriteInt(4);
+                if ("x" >= "x") WriteInt(3);
+                if (a <= b || a >= b) WriteInt(4);
             }
             """,
             [], "134"
@@ -284,24 +276,21 @@ public class InterpreterTests
             {
                 int[] ints = { 1, 151, 3 };
                 float[] floats = { 1.5, 2.5 };
-                char[] chars = { 'a', 'b' };
                 string[] strings = { "x", "y" };
                 bool[] bools = { false, false };
                 bools[1] = true;
                 WriteInt(ints.Length);
                 WriteInt(floats.Length);
-                WriteInt(chars.Length);
                 WriteInt(strings.Length);
                 WriteInt(bools.Length);
-                WriteChar(' ');
+                WriteString(" ");
                 WriteInt(ints[1]);
                 WriteFloat(floats[1]);
-                WriteChar(chars[1]);
                 WriteString(strings[1]);
                 WriteBool(bools[1]);
             }
             """,
-            [], "32222 1512.5bytrue"
+            [], "3222 1512.5ytrue"
         },
         {
             """
@@ -309,23 +298,20 @@ public class InterpreterTests
             {
                 int[] ints = new int[3];
                 float[] floats = new float[2];
-                char[] chars = new char[2];
                 string[] strings = new string[2];
                 bool[] bools = new bool[2];
                 WriteInt(ints.Length);
                 WriteInt(floats.Length);
-                WriteInt(chars.Length);
                 WriteInt(strings.Length);
                 WriteInt(bools.Length);
-                WriteChar(' ');
+                WriteString(" ");
                 WriteInt(ints[1]);
                 WriteFloat(floats[1]);
-                WriteChar(chars[1]);
                 WriteString(strings[1]);
                 WriteBool(bools[1]);
             }
             """,
-            [], "32222 00\0false"
+            [], "3222 00false"
         },
         {
             """
@@ -361,6 +347,14 @@ public class InterpreterTests
             """,
             [], "4102120"
         },
+        {
+            "void main() { string s = \"hello\"; Foo(s); WriteString(s);  }" +
+            "void Foo(string s) { s = \"bye\"; WriteString(s); WriteString(Bar(s)); }" +
+            "string Bar(string s) { return \"bar\" + s; }",
+            [], "byebarbyehello"
+        },
+        { "void main() { WriteInt(\"🚀\".Length); }", [], "2" },
+        { "string Foo() { return \"abc\"; } void main() { WriteInt(Foo().Length); }", [], "3" },
     };
 
     public static TheoryData<string, List<string>, LexicalException> ProgramsWithLexicalExceptions() => new()
@@ -374,7 +368,7 @@ public class InterpreterTests
         {
             "WriteInt(5);", [], new(
                 "Строка 1, столбец 9: Ожидались лексемы: " +
-                "Void, Int, Float, Bool, Char, String, встречена: Identifier")
+                "Void, Int, Float, Bool, String, встречена: Identifier")
         },
         {
             "void main() { WriteInt(5) }", [], new(
@@ -388,30 +382,30 @@ public class InterpreterTests
         },
         {
             "void main() { WriteInt(1 ++ 1); }", [], new(
-                "Строка 1, столбец 28: Ожидались лексемы: IntLiteral, True, False, FloatLiteral, CharLiteral, StringLiteral, " +
+                "Строка 1, столбец 28: Ожидались лексемы: IntLiteral, True, False, FloatLiteral, StringLiteral, " +
                 "Identifier, New, OpenBrace, OpenParenthesis, встречена: Plus")
         },
         {
             "void main() { } WriteInt(5);", [], new(
                 "Строка 1, столбец 25: Ожидались лексемы: " +
-                "Void, Int, Float, Bool, Char, String, встречена: Identifier")
+                "Void, Int, Float, Bool, String, встречена: Identifier")
         },
         {
             "void main() { string x = \"1\"; WriteString(x[]); }", [], new(
                 "Строка 1, столбец 46: Ожидались лексемы: " +
-                "IntLiteral, True, False, FloatLiteral, CharLiteral, StringLiteral, " +
+                "IntLiteral, True, False, FloatLiteral, StringLiteral, " +
                 "Identifier, New, OpenBrace, OpenParenthesis, встречена: CloseBracket")
         },
         {
             "void main() { int[] a = new int[][4]; }", [], new(
                 "Строка 1, столбец 34: Ожидались лексемы: " +
-                "IntLiteral, True, False, FloatLiteral, CharLiteral, StringLiteral, " +
+                "IntLiteral, True, False, FloatLiteral, StringLiteral, " +
                 "Identifier, New, OpenBrace, OpenParenthesis, встречена: CloseBracket")
         },
         {
             "void main() { int[] a = new int[][]; }", [], new(
                 "Строка 1, столбец 34: Ожидались лексемы: " +
-                "IntLiteral, True, False, FloatLiteral, CharLiteral, StringLiteral, " +
+                "IntLiteral, True, False, FloatLiteral, StringLiteral, " +
                 "Identifier, New, OpenBrace, OpenParenthesis, встречена: CloseBracket")
         },
         {
@@ -503,10 +497,10 @@ public class InterpreterTests
         },
         {
             "void main() {WriteBool(new bool[2] == {false, false});}", [], new(
-                "Операнды операции Equal должны иметь тип Float, Int, Char, String, получен ArrayBool")
+                "Операнды операции Equal должны иметь тип Float, Int, String, получен ArrayBool")
         },
         {
-            "void main() { string s = \"abc\"; s[0] = 'x'; WriteString(s); }", [], new(
+            "void main() { string s = \"abc\"; s[0] = \"x\"; WriteString(s); }", [], new(
                 "Строка неизменяема, нельзя присвоить значение ее символу")
         },
         {
@@ -593,7 +587,7 @@ public class InterpreterTests
         {
             "void main() { if (false == false) " +
             "WriteInt(1); }",
-            [], new("Операнды операции Equal должны иметь тип Float, Int, Char, String, получен Bool")
+            [], new("Операнды операции Equal должны иметь тип Float, Int, String, получен Bool")
         },
         {
             "void main() { if (!false == 4) WriteInt(1); }", [], new(
@@ -606,7 +600,7 @@ public class InterpreterTests
             "void main() { int[] a = { 1, 2.0 }; }", [], new(
                 "Все элементы литерала массива должны иметь одинаковый тип")
         },
-        { "void main() { int[] a = {}; }", [], new("Пустой литерал массива не позволяет определить тип элементов") },
+        { "void main() { int[] a = {}; }", [], new("Пустой литерал массива недопустим") },
         { "void main() { int[] a = new int[\"x\"]; }", [], new("Размер массива должен иметь тип int") },
         {
             "void main() { int[] a = { 1 }; a[0] = \"x\"; }", [], new(
@@ -634,7 +628,9 @@ public class InterpreterTests
         { "void main() { WriteInt(ReadInt()); }", [], new("Поток ввода пуст") },
         { "void main() { WriteInt(ReadInt()); }", ["60abc"], new("Строка 60abc не является допустимым целым числом") },
         { "void main() { WriteInt(AbsInt(-2147483647 - 1)); }", [], new("Переполнение целого числа") },
+        { "void main() { ReadInt(); }", [], new("Поток ввода пуст") },
         { "void main() { ReadFloat(); }", [], new("Поток ввода пуст") },
+        { "void main() { ReadString(); }", [], new("Поток ввода пуст") },
         {
             "void main() " +
             "{ ReadFloat(); }",
@@ -656,7 +652,8 @@ public class InterpreterTests
         },
         { "void main() { int[] a = new int[ReadInt()]; }", ["-1"], new("Длина массива не может быть отрицательной") },
         {
-            "void main() { string s = \"ab\"; WriteChar(s[2]); }", [], new("Индекс 2 выходит за границы строки длины 2")
+            "void main() { string s = \"ab\"; WriteString(s[2]); }", [], new(
+                "Индекс 2 выходит за границы строки длины 2")
         },
         { "void main() { WriteString(Substring(\"abc\", 2, 2)); }", [], new("Недопустимые границы подстроки") },
         { "void main() { WriteString(Substring(\"abc\", -1, 2)); }", [], new("Недопустимые границы подстроки") },
@@ -669,6 +666,5 @@ public class InterpreterTests
             "void main() { WriteFloat(StringToFloat(\"abc\")); }", [], new(
                 "Строка abc не является допустимым числом с плавающей точкой")
         },
-        { "void main() { WriteChar(StringToChar(\"ab\")); }", [], new("Строка ab содержит более одного символа") },
     };
 }

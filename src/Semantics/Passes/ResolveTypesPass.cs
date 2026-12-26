@@ -76,7 +76,7 @@ public class ResolveTypesPass : AbstractPass
 
         if (expression.Elements.Count == 0)
         {
-            throw new SemanticException("Пустой литерал массива не позволяет определить тип элементов");
+            throw new SemanticException("Пустой литерал массива недопустим");
         }
 
         Type elementType = expression.Elements[0].Type;
@@ -127,7 +127,7 @@ public class ResolveTypesPass : AbstractPass
         // Строки тоже имеют доступ по индексу, хоть и не являются массивом
         if (targetType == Type.String)
         {
-            expression.Type = Type.Char;
+            expression.Type = Type.String;
             return;
         }
 
