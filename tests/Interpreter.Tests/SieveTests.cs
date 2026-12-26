@@ -54,7 +54,7 @@ public class SieveTests
     [MemberData(nameof(SieveBounds))]
     public void RunSieveOfEratosthenes(int n)
     {
-        FakeEnvironment environment = new([n.ToString(CultureInfo.InvariantCulture)]);
+        FakeEnvironment environment = new(n.ToString(CultureInfo.InvariantCulture));
         Interpreter interpreter = new(environment);
 
         interpreter.Execute(SieveProgram);

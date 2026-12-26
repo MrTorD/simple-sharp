@@ -6,7 +6,7 @@ public class VirtualMachineTests
 {
     [Theory]
     [MemberData(nameof(WellFormedPrograms))]
-    public void RunWellFormedProgram(List<string> input, string expectedOutput, List<Instruction> instructions)
+    public void RunWellFormedProgram(string input, string expectedOutput, List<Instruction> instructions)
     {
         FakeEnvironment environment = new(input);
         VirtualMachine vm = new(instructions, environment);
@@ -18,7 +18,7 @@ public class VirtualMachineTests
     [Theory]
     [MemberData(nameof(IllFormedPrograms))]
     public void RunIllFormedProgram(
-        List<string> input,
+        string input,
         string output,
         string exceptionMessage,
         List<Instruction> instructions)
@@ -31,10 +31,10 @@ public class VirtualMachineTests
         Assert.Equal(output, environment.Output);
     }
 
-    public static TheoryData<List<string>, string, List<Instruction>> WellFormedPrograms() => new()
+    public static TheoryData<string, string, List<Instruction>> WellFormedPrograms() => new()
     {
         {
-            [], "3", [
+            "", "3", [
                 new(InstructionType.Push, 1),
                 new(InstructionType.Push, 2),
                 new(InstructionType.Add),
@@ -42,7 +42,7 @@ public class VirtualMachineTests
             ]
         },
         {
-            [], "2", [
+            "", "2", [
                 new(InstructionType.Push, 3),
                 new(InstructionType.Push, 1),
                 new(InstructionType.Sub),
@@ -50,7 +50,7 @@ public class VirtualMachineTests
             ]
         },
         {
-            [], "12", [
+            "", "12", [
                 new(InstructionType.Push, 3),
                 new(InstructionType.Push, 4),
                 new(InstructionType.Mul),
@@ -58,7 +58,7 @@ public class VirtualMachineTests
             ]
         },
         {
-            [], "3", [
+            "", "3", [
                 new(InstructionType.Push, 13),
                 new(InstructionType.Push, 4),
                 new(InstructionType.Div),
@@ -66,7 +66,7 @@ public class VirtualMachineTests
             ]
         },
         {
-            [], "1", [
+            "", "1", [
                 new(InstructionType.Push, 13),
                 new(InstructionType.Push, 4),
                 new(InstructionType.DivWithRemainder),
@@ -74,7 +74,7 @@ public class VirtualMachineTests
             ]
         },
         {
-            [], "8", [
+            "", "8", [
                 new(InstructionType.Push, 2),
                 new(InstructionType.Push, 3),
                 new(InstructionType.Exponent),
@@ -82,14 +82,14 @@ public class VirtualMachineTests
             ]
         },
         {
-            [], "-2", [
+            "", "-2", [
                 new(InstructionType.Push, 2),
                 new(InstructionType.Negate),
                 new(InstructionType.Write),
             ]
         },
         {
-            [], "22", [
+            "", "22", [
                 new(InstructionType.Push, 2),
                 new(InstructionType.Duplicate, 2),
                 new(InstructionType.Write, 2),
@@ -97,7 +97,7 @@ public class VirtualMachineTests
             ]
         },
         {
-            ["1"], "1", [
+            "1", "1", [
                 new(InstructionType.ReadInt),
                 new(InstructionType.DefineVar, "x"),
                 new(InstructionType.LoadVar, "x"),
@@ -105,7 +105,7 @@ public class VirtualMachineTests
             ]
         },
         {
-            [], "32", [
+            "", "32", [
                 new(InstructionType.Push, 2),
                 new(InstructionType.DefineVar, "x"),
                 new(InstructionType.PushTable),
@@ -119,7 +119,7 @@ public class VirtualMachineTests
             ]
         },
         {
-            [], "42", [
+            "", "42", [
                 new(InstructionType.Call, 4),
                 new(InstructionType.Push, 2),
                 new(InstructionType.Write),
@@ -131,104 +131,104 @@ public class VirtualMachineTests
         },
     };
 
-    public static TheoryData<List<string>, string, string, List<Instruction>> IllFormedPrograms() => new()
+    public static TheoryData<string, string, string, List<Instruction>> IllFormedPrograms() => new()
     {
         {
-            [], "", "Поток ввода пуст", [
+            "", "", "Поток ввода пуст", [
                 new(InstructionType.ReadInt),
             ]
         },
         {
-            ["Hello"], "", "Строка Hello не является допустимым целым числом", [
+            "Hello", "", "Строка Hello не является допустимым целым числом", [
                 new(InstructionType.ReadInt),
             ]
         },
         {
-            ["2147483648"], "", "Строка 2147483648 не является допустимым целым числом", [
+            "2147483648", "", "Строка 2147483648 не является допустимым целым числом", [
                 new(InstructionType.ReadInt),
             ]
         },
         {
-            [], "", "Попытка снять значение с пустого стека", [
+            "", "", "Попытка снять значение с пустого стека", [
                 new(InstructionType.Return),
             ]
         },
         {
-            [], "", "Попытка снять значение с пустого стека", [
+            "", "", "Попытка снять значение с пустого стека", [
                 new(InstructionType.Write),
             ]
         },
         {
-            [], "", "Попытка снять значение с пустого стека", [
+            "", "", "Попытка снять значение с пустого стека", [
                 new(InstructionType.Push, 2),
                 new(InstructionType.Add),
             ]
         },
         {
-            [], "1", "Попытка снять значение с пустого стека", [
+            "", "1", "Попытка снять значение с пустого стека", [
                 new(InstructionType.Push, 1),
                 new(InstructionType.Write),
                 new(InstructionType.Write),
             ]
         },
         {
-            [], "", "Деление на 0", [
+            "", "", "Деление на 0", [
                 new(InstructionType.Push, 1),
                 new(InstructionType.Push, 0),
                 new(InstructionType.Div),
             ]
         },
         {
-            [], "", "Деление на 0", [
+            "", "", "Деление на 0", [
                 new(InstructionType.Push, 1),
                 new(InstructionType.Push, 0),
                 new(InstructionType.DivWithRemainder),
             ]
         },
         {
-            [], "", "Переполнение целого числа", [
+            "", "", "Переполнение целого числа", [
                 new(InstructionType.Push, 2147483647),
                 new(InstructionType.Push, 1),
                 new(InstructionType.Add),
             ]
         },
         {
-            [], "", "Переполнение целого числа", [
+            "", "", "Переполнение целого числа", [
                 new(InstructionType.Push, -2147483648),
                 new(InstructionType.Push, 1),
                 new(InstructionType.Sub),
             ]
         },
         {
-            [], "", "Переполнение целого числа", [
+            "", "", "Переполнение целого числа", [
                 new(InstructionType.Push, 2147483647),
                 new(InstructionType.Push, 2),
                 new(InstructionType.Mul),
             ]
         },
         {
-            [], "", "Переполнение целого числа", [
+            "", "", "Переполнение целого числа", [
                 new(InstructionType.Push, -2147483648),
                 new(InstructionType.Push, -1),
                 new(InstructionType.Div),
             ]
         },
         {
-            [], "", "Переполнение целого числа", [
+            "", "", "Переполнение целого числа", [
                 new(InstructionType.Push, -2147483648),
                 new(InstructionType.Push, -1),
                 new(InstructionType.DivWithRemainder),
             ]
         },
         {
-            [], "", "Переполнение целого числа", [
+            "", "", "Переполнение целого числа", [
                 new(InstructionType.Push, 1000),
                 new(InstructionType.Push, 10),
                 new(InstructionType.Exponent),
             ]
         },
         {
-            [], "", "Переполнение целого числа", [
+            "", "", "Переполнение целого числа", [
                 new(InstructionType.Push, 0),
                 new(InstructionType.Push, -1),
                 new(InstructionType.Exponent),

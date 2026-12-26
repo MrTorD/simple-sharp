@@ -8,9 +8,9 @@ namespace TestDoubles;
 public class FakeEnvironment : IEnvironment
 {
     private readonly StringBuilder _output = new();
-    private readonly Queue<string> _input;
+    private readonly StringReader _input;
 
-    public FakeEnvironment(IEnumerable<string> input)
+    public FakeEnvironment(string input)
     {
         _input = new(input);
     }
@@ -35,6 +35,6 @@ public class FakeEnvironment : IEnvironment
 
     public string? ReadLine()
     {
-        return _input.TryDequeue(out string? value) ? value : null;
+        return _input.ReadLine();
     }
 }
