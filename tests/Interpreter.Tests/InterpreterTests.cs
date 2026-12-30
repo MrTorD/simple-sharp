@@ -219,6 +219,7 @@ public class InterpreterTests
             "WriteInt(y); WriteFloat(IntToFloat(y)); }",
             "4.94", "44"
         },
+        { "void main() { WriteString(\"\"); WriteInt(\"\".Length); }", "", "0" },
         {
             """
             void main()
@@ -455,6 +456,11 @@ public class InterpreterTests
             "for (int i = 0; i < 3; i = i + 1;) int j = 5;}",
             "", new("Строка 1, столбец 53: Ожидались лексемы: Identifier, встречена: Int")
         },
+        {
+            "void main() { int[] a = {}; }", "", new(
+                "Строка 1, столбец 27: Ожидались лексемы: " +
+                "IntLiteral, True, False, FloatLiteral, StringLiteral, Identifier, New, OpenBrace, OpenParenthesis, встречена: CloseBrace")
+        },
     };
 
     public static TheoryData<string, string, SemanticException> ProgramsWithSemanticException() => new()
@@ -626,7 +632,6 @@ public class InterpreterTests
             "void main() { int[] a = { 1, 2.0 }; }", "", new(
                 "Все элементы литерала массива должны иметь одинаковый тип")
         },
-        { "void main() { int[] a = {}; }", "", new("Пустой литерал массива недопустим") },
         { "void main() { int[] a = new int[\"x\"]; }", "", new("Размер массива должен иметь тип int") },
         {
             "void main() { int[] a = { 1 }; a[0] = \"x\"; }", "", new(

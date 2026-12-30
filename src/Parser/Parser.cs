@@ -623,7 +623,7 @@ public class Parser
                         CultureInfo.InvariantCulture));
             case TokenType.StringLiteral:
                 _tokens.Dequeue();
-                return new LiteralExpression(token.Value!);
+                return new LiteralExpression(token.Value ?? "");
             case TokenType.Identifier:
                 return ParseNameExpression();
             case TokenType.New:
@@ -648,23 +648,19 @@ public class Parser
     }
 
     /// <summary>
-    /// array_literal = "{", [ expression, { ",", expression } ], "}" ;
+    /// array_literal = "{", expression, { ",", expression }, "}" ;
     /// </summary>
     private Expression ParseArrayLiteralExpression()
     {
         Match(TokenType.OpenBrace);
-        List<Expression> elements = new();
+        List<Expression> elements = [ParseExpression()];
 
         // Считаем все выражения перечисляемыми элементами массива через запятую до тех пор,
         // пока не встретим закрывающую квадратную скобку
-        if (PeekNextToken().Type != TokenType.CloseBrace)
+        while (PeekNextToken().Type != TokenType.CloseBrace)
         {
+            Match(TokenType.Comma);
             elements.Add(ParseExpression());
-            while (PeekNextToken().Type == TokenType.Comma)
-            {
-                _tokens.Dequeue();
-                elements.Add(ParseExpression());
-            }
         }
 
         Match(TokenType.CloseBrace);

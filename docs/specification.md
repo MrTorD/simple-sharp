@@ -173,7 +173,7 @@ unary_expression = ("-" | "!"), unary_expression | postfix_expression ;
 postfix_expression = primary_expression, { ( "[", expression, "]" ) | ( ".", "Length" ) } ;
 primary_expression = ( int_literal | bool_literal | float_literal | string_literal 
     | array_literal | new_array_expression ) | name_expression | "(", expression, ")" ;
-array_literal = "{", [ expression, { ",", expression } ], "}" ;
+array_literal = "{", expression, { ",", expression }, "}" ;
 new_array_expression = "new", scalar_type, "[", expression, "]" ;
 name_expression = identifier, function_call_arguments | identifier ;
 ```
@@ -358,7 +358,7 @@ name_expression = identifier, function_call_arguments | identifier ;
 
 - Для строки определен оператор `+`, выполняющий конкатенацию двух строк, прочие арифметические операторы не определены
 - Для строки определены операторы сравнения `==`, `!=`, `<`, `>`, `<=`, `>=`
-- Строки сравниваются лексикографически, по числовым значениям каждой отдельной кодовой точки Unicode в кодировке UTF-16
+- Строки сравниваются лексикографически, по числовым значениям каждой отдельной кодовой единицы Unicode в кодировке UTF-16
 
 #### Операции над массивами
 
@@ -383,7 +383,6 @@ name_expression = identifier, function_call_arguments | identifier ;
 - Арифметические операции `-`, унарный `-`, `*`, `/` разрешены только для `int` и `float`
 - Операции `^` и `%` разрешены только для `int`
 - Нет попыток присвоить значение элементу строки
-- Отсутствуют пустые литералы массива
 - Все элементы литерала массива имеют одинаковый тип
 - Размер массива задан типом `int`
 - Индекс массива или строки является типом `int`
