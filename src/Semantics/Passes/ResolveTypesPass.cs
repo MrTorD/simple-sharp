@@ -74,11 +74,6 @@ public class ResolveTypesPass : AbstractPass
     {
         base.Visit(expression);
 
-        if (expression.Elements.Count == 0)
-        {
-            throw new SemanticException("Пустой литерал массива недопустим");
-        }
-
         Type elementType = expression.Elements[0].Type;
         if (!elementType.IsScalar())
         {
